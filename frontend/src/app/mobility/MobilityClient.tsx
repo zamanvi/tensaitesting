@@ -33,6 +33,8 @@ interface Copy {
   consent: string; privacy: string; save: string; saving: string;
   eName: string; ePhone: string; eConsent: string; eFail: string; eLimit: string;
   savedTitle: string; savedNote: string; refLabel: string; chooseLang: string;
+  // The "what you get here" block on the first screen, and the next step after saving.
+  getTitle: string; get: string[]; getNote: string; accountNote: string;
 }
 
 // The questions are scripted; the answers are saved on the server at the end
@@ -40,9 +42,17 @@ interface Copy {
 // the consent box. No AI is called yet.
 const COPY: Record<Lang, Copy> = {
   en: {
-    hi: "Hi, I'm the Tensai assistant",
-    sub: 'Tell me about your work and I will help build your profile.',
-    ph: 'Type your work, or tap an option',
+    hi: 'Tell us about your work',
+    sub: 'Preparing for work abroad? Japan, the Gulf, Europe, the USA, the UK, Australia, Canada, New Zealand and more. For hands-on work (driver, technician) and office or professional work (nurse, teacher).',
+    getTitle: 'What you get here',
+    get: [
+      'Tell us in your own words. We help you put together a clear, professional CV.',
+      'Our expert team reviews your CV and gives you advice.',
+      'With your permission, we present your CV to suitable employers.',
+    ],
+    getNote: 'A few short questions. At the end, just your name and phone number.',
+    accountNote: 'On the phone, we will tell you how to open your account.',
+    ph: 'Type your work, or pick one below',
     send: 'Send', newChat: 'New chat', chooseLang: 'Language',
     roles: ["I'm a driver", "I'm a caregiver", "I'm a nurse", "I'm a teacher", "I'm a technician", "I'm a construction worker", "I'm a cook"],
     exp: { q: 'Thanks. How many years of experience do you have?', o: ['Under 2 years', '2 to 5 years', 'More than 5 years'] },
@@ -54,31 +64,39 @@ const COPY: Record<Lang, Copy> = {
       other: { q: 'Which licence, certificate or qualification do you hold?', o: ['Licence', 'Certificate or diploma', 'Degree', 'None yet'] },
     },
     langs: { q: 'Which languages can you speak?', o: ['Bangla only', 'Bangla and English', 'Bangla and Japanese'] },
-    country: { q: 'Which country interests you most?', o: ['Japan', 'Gulf countries', 'Europe', 'Not sure yet'] },
+    country: { q: 'Which country interests you most?', o: ['Japan', 'Gulf countries', 'Europe', 'Other countries (USA, UK, Australia, Canada, New Zealand)', 'Not sure yet'] },
     passport: { q: 'Do you have a valid passport?', o: ['Yes', 'No', 'Applied, waiting'] },
     office: { q: 'Can you come to our Dhaka or Pabna office?', o: ['Yes', 'Not right now'] },
     district: { q: 'Which district do you live in?', o: [] },
     phText: 'Type your answer here',
     labels: ['Work', 'Experience', 'Qualification', 'Languages', 'Country', 'Passport', 'Can visit office', 'District'],
     err: 'Type a message or tap an option first',
-    dis: 'Our staff check every profile. We never guarantee jobs or visas.',
+    dis: 'We are a consultancy. We do not promise a job or a visa. Your details are not shown to anyone without your permission.',
     title: 'Your draft profile',
     note: 'Next step: visit our Dhaka or Pabna office. Our staff will check your documents and record your skill video.',
     branch: 'Find the nearest branch', again: 'Start over',
     disclaimer: 'Tensai is a consultancy and technology platform. We do not guarantee jobs or visas. Employment and visa processing are handled by licensed partner agencies.',
     contactTitle: 'Almost done. How can our team reach you?',
-    nameLabel: 'Your name', phoneLabel: 'Phone number', phonePh: '01XXXXXXXXX',
-    consent: 'I agree that Tensai may save my answers and contact me on this number.',
-    privacy: 'Privacy policy', save: 'Save my profile', saving: 'Saving…',
+    nameLabel: 'Your full name', phoneLabel: 'Working mobile number (our team will call this number)', phonePh: '01XXXXXXXXX',
+    consent: 'I agree. You may keep my answers and call me on this number.',
+    privacy: 'Privacy policy', save: 'Send my details', saving: 'Sending…',
     eName: 'Enter your name', ePhone: 'Enter a valid phone number', eConsent: 'Please tick the box to continue',
     eFail: "Couldn't save your profile. Check your connection and try again.",
     eLimit: 'Too many attempts. Please wait a minute and try again.',
-    savedTitle: 'Saved. Thank you.', savedNote: 'Our team will contact you on this number.', refLabel: 'Your reference code',
+    savedTitle: 'Thank you. Your details are saved.', savedNote: 'Our team will call you on this number.', refLabel: 'Your code (please write it down)',
   },
   bn: {
-    hi: 'হ্যালো, আমি টেনসাই সহকারী',
-    sub: 'আপনার কাজ সম্পর্কে বলুন, আমি আপনার প্রোফাইল তৈরিতে সাহায্য করব।',
-    ph: 'আপনার পেশা লিখুন বা অপশন চাপুন',
+    hi: 'আপনার কাজ সম্পর্কে বলুন',
+    sub: 'জাপান, উপসাগরীয় দেশ, ইউরোপ, যুক্তরাষ্ট্র, যুক্তরাজ্য, অস্ট্রেলিয়া, কানাডা ও নিউজিল্যান্ডসহ বিভিন্ন দেশের কাজের জন্য প্রস্তুত হতে চান? হাতের কাজ (যেমন ড্রাইভার, টেকনিশিয়ান) থেকে অফিস ও পেশাগত কাজ (যেমন নার্স, শিক্ষক), সব ধরনের দক্ষ মানুষের জন্য।',
+    getTitle: 'এখানে আপনি কী পাবেন',
+    get: [
+      'আপনি বাংলায় বলুন। আমরা সুন্দর একটি সিভি গুছিয়ে দেব।',
+      'আমাদের বিশেষজ্ঞ টিম আপনার সিভি দেখে পরামর্শ দেবে।',
+      'আপনার অনুমতি পেলে উপযুক্ত নিয়োগকর্তার কাছে সিভি তুলে ধরবে।',
+    ],
+    getNote: 'কয়েকটি ছোট প্রশ্ন। শেষে শুধু নাম আর ফোন নম্বর।',
+    accountNote: 'ফোনে আমরা বলে দেব কীভাবে একাউন্ট খুলবেন।',
+    ph: 'আপনার কাজ লিখুন, অথবা নিচ থেকে বেছে নিন',
     send: 'পাঠান', newChat: 'নতুন চ্যাট', chooseLang: 'ভাষা',
     roles: ['আমি ড্রাইভার', 'আমি কেয়ারগিভার', 'আমি নার্স', 'আমি শিক্ষক', 'আমি টেকনিশিয়ান', 'আমি নির্মাণকর্মী', 'আমি বাবুর্চি'],
     exp: { q: 'ধন্যবাদ। আপনার কত বছরের অভিজ্ঞতা আছে?', o: ['২ বছরের কম', '২ থেকে ৫ বছর', '৫ বছরের বেশি'] },
@@ -90,31 +108,39 @@ const COPY: Record<Lang, Copy> = {
       other: { q: 'আপনার কোন লাইসেন্স, সার্টিফিকেট বা যোগ্যতা আছে?', o: ['লাইসেন্স', 'সার্টিফিকেট বা ডিপ্লোমা', 'ডিগ্রি', 'এখনো নেই'] },
     },
     langs: { q: 'আপনি কোন কোন ভাষা বলতে পারেন?', o: ['শুধু বাংলা', 'বাংলা ও ইংরেজি', 'বাংলা ও জাপানি'] },
-    country: { q: 'কোন দেশে কাজ করতে বেশি আগ্রহী?', o: ['জাপান', 'মধ্যপ্রাচ্য', 'ইউরোপ', 'এখনো ঠিক করিনি'] },
+    country: { q: 'কোন দেশে কাজ করতে বেশি আগ্রহী?', o: ['জাপান', 'উপসাগরীয় দেশ', 'ইউরোপ', 'অন্যান্য দেশ (যুক্তরাষ্ট্র, যুক্তরাজ্য, অস্ট্রেলিয়া, কানাডা, নিউজিল্যান্ড)', 'এখনো ঠিক করিনি'] },
     passport: { q: 'আপনার কি বৈধ পাসপোর্ট আছে?', o: ['হ্যাঁ', 'না', 'আবেদন করেছি, অপেক্ষায়'] },
     office: { q: 'আপনি কি আমাদের ঢাকা বা পাবনা অফিসে আসতে পারবেন?', o: ['হ্যাঁ', 'এখন না'] },
     district: { q: 'আপনি কোন জেলায় থাকেন?', o: [] },
     phText: 'এখানে উত্তর লিখুন',
     labels: ['পেশা', 'অভিজ্ঞতা', 'যোগ্যতা', 'ভাষা', 'দেশ', 'পাসপোর্ট', 'অফিসে আসতে পারবেন', 'জেলা'],
     err: 'আগে কিছু লিখুন বা একটি অপশন চাপুন',
-    dis: 'আমাদের স্টাফ প্রতিটি প্রোফাইল যাচাই করেন। আমরা চাকরি বা ভিসার নিশ্চয়তা দিই না।',
+    dis: 'আমরা পরামর্শ দিই। চাকরি বা ভিসার কথা দিতে পারি না। আপনার অনুমতি ছাড়া আপনার তথ্য কাউকে দেখাই না।',
     title: 'আপনার খসড়া প্রোফাইল',
     note: 'পরের ধাপ: ঢাকা বা পাবনা অফিসে আসুন। আমাদের স্টাফ আপনার কাগজপত্র যাচাই করে স্কিল ভিডিও তুলবেন।',
     branch: 'নিকটতম শাখা দেখুন', again: 'আবার শুরু করুন',
     disclaimer: 'টেনসাই একটি পরামর্শ ও প্রযুক্তি প্ল্যাটফর্ম। আমরা চাকরি বা ভিসার নিশ্চয়তা দিই না। চাকরি ও ভিসা প্রক্রিয়া লাইসেন্সপ্রাপ্ত পার্টনার এজেন্সি সম্পন্ন করে।',
     contactTitle: 'প্রায় শেষ। আমাদের টিম আপনার সাথে কীভাবে যোগাযোগ করবে?',
-    nameLabel: 'আপনার নাম', phoneLabel: 'ফোন নম্বর', phonePh: '01XXXXXXXXX',
-    consent: 'আমি সম্মতি দিচ্ছি যে টেনসাই আমার উত্তর সংরক্ষণ করতে এবং এই নম্বরে আমার সাথে যোগাযোগ করতে পারে।',
-    privacy: 'প্রাইভেসি পলিসি', save: 'আমার প্রোফাইল সংরক্ষণ করুন', saving: 'সংরক্ষণ হচ্ছে…',
+    nameLabel: 'আপনার পুরো নাম', phoneLabel: 'চালু মোবাইল নম্বর (এই নম্বরে আমাদের টিম ফোন করবে)', phonePh: '01XXXXXXXXX',
+    consent: 'আমি রাজি। আপনারা আমার উত্তর রাখবেন আর এই নম্বরে ফোন করবেন।',
+    privacy: 'প্রাইভেসি পলিসি', save: 'আমার তথ্য জমা দিন', saving: 'জমা হচ্ছে…',
     eName: 'আপনার নাম লিখুন', ePhone: 'সঠিক ফোন নম্বর দিন', eConsent: 'এগিয়ে যেতে বক্সে টিক দিন',
     eFail: 'প্রোফাইল সংরক্ষণ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
     eLimit: 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।',
-    savedTitle: 'সংরক্ষণ হয়েছে। ধন্যবাদ।', savedNote: 'আমাদের টিম এই নম্বরে আপনার সাথে যোগাযোগ করবে।', refLabel: 'আপনার রেফারেন্স কোড',
+    savedTitle: 'ধন্যবাদ। আপনার তথ্য জমা হয়েছে।', savedNote: 'আমাদের টিম এই নম্বরে ফোন করবে।', refLabel: 'আপনার কোড (লিখে রাখুন)',
   },
   ja: {
-    hi: 'こんにちは、Tensaiアシスタントです',
-    sub: 'お仕事について教えてください。プロフィール作成をお手伝いします。',
-    ph: 'お仕事を入力、または選択肢をタップ',
+    hi: 'お仕事について教えてください',
+    sub: '日本、湾岸諸国、ヨーロッパ、アメリカ、イギリス、オーストラリア、カナダ、ニュージーランドなど、海外での仕事に備えたい方へ。ドライバーや技術者などの現場の仕事から、看護師や教師などの事務・専門職まで、あらゆる分野の方が対象です。',
+    getTitle: 'ここで得られること',
+    get: [
+      'ご自身の言葉で話すだけで、分かりやすいCVの作成をお手伝いします。',
+      '専門チームがCVを確認し、アドバイスします。',
+      'ご本人の許可があれば、適した雇用主にCVをご紹介します。',
+    ],
+    getNote: '短い質問がいくつかあります。最後に、お名前と電話番号だけ入力します。',
+    accountNote: 'お電話で、アカウントの作り方をご案内します。',
+    ph: 'お仕事を入力、または下から選んでください',
     send: '送信', newChat: '新しいチャット', chooseLang: '言語',
     roles: ['ドライバーです', '介護職です', '看護師です', '教師です', '技術者です', '建設作業員です', '調理師です'],
     exp: { q: 'ありがとうございます。経験年数を教えてください。', o: ['2年未満', '2〜5年', '5年以上'] },
@@ -126,26 +152,26 @@ const COPY: Record<Lang, Copy> = {
       other: { q: 'お持ちの免許・資格は何ですか？', o: ['免許', '資格・ディプロマ', '学位', 'まだありません'] },
     },
     langs: { q: '話せる言語は何ですか？', o: ['ベンガル語のみ', 'ベンガル語と英語', 'ベンガル語と日本語'] },
-    country: { q: '最も関心のある国はどこですか？', o: ['日本', '湾岸諸国', 'ヨーロッパ', 'まだ決めていません'] },
+    country: { q: '最も関心のある国はどこですか？', o: ['日本', '湾岸諸国', 'ヨーロッパ', 'その他の国（アメリカ、イギリス、オーストラリア、カナダ、ニュージーランド）', 'まだ決めていません'] },
     passport: { q: '有効なパスポートをお持ちですか？', o: ['はい', 'いいえ', '申請中'] },
     office: { q: 'ダッカまたはパブナのオフィスにお越しいただけますか？', o: ['はい', '今は難しい'] },
     district: { q: 'お住まいの地区を教えてください。', o: [] },
     phText: 'ここに入力してください',
     labels: ['職種', '経験', '資格', '言語', '国', 'パスポート', '来所', '地区'],
     err: 'メッセージを入力するか、選択肢をタップしてください',
-    dis: 'スタッフがすべてのプロフィールを確認します。就職やビザの保証はいたしません。',
+    dis: '私たちはコンサルティング会社です。就職やビザはお約束できません。ご本人の許可なく、情報を他の人に見せることはありません。',
     title: 'プロフィールの下書き',
     note: '次のステップ：ダッカまたはパブナのオフィスにお越しください。スタッフが書類を確認し、スキル動画を撮影します。',
     branch: '最寄りの支局を見る', again: '最初からやり直す',
     disclaimer: '天才はコンサルティングおよびテクノロジープラットフォームです。就職やビザは保証しません。就労・ビザ手続きは認可を受けたパートナー機関が行います。',
     contactTitle: 'もう少しです。ご連絡先を教えてください。',
-    nameLabel: 'お名前', phoneLabel: '電話番号', phonePh: '01XXXXXXXXX',
-    consent: '回答を保存し、この番号に連絡することに同意します。',
-    privacy: 'プライバシーポリシー', save: 'プロフィールを保存', saving: '保存中…',
+    nameLabel: 'お名前（フルネーム）', phoneLabel: '使える携帯電話番号（この番号にチームがお電話します）', phonePh: '01XXXXXXXXX',
+    consent: '同意します。回答を保管し、この番号に電話してかまいません。',
+    privacy: 'プライバシーポリシー', save: '情報を送る', saving: '送信中…',
     eName: 'お名前を入力してください', ePhone: '有効な電話番号を入力してください', eConsent: '続けるにはチェックを入れてください',
     eFail: '保存できませんでした。接続を確認してもう一度お試しください。',
     eLimit: '試行回数が多すぎます。1分後にもう一度お試しください。',
-    savedTitle: '保存しました。ありがとうございます。', savedNote: 'チームがこの番号にご連絡します。', refLabel: '参照コード',
+    savedTitle: 'ありがとうございます。情報を受け付けました。', savedNote: 'チームがこの番号にお電話します。', refLabel: 'あなたのコード（控えてください）',
   },
 };
 
@@ -334,7 +360,21 @@ export default function MobilityClient() {
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8L19 15z"/></svg>
                 </div>
                 <h1 className="text-fluid-3xl font-bold text-white mb-2">{c.hi}</h1>
-                <p className="text-fluid-lg text-white/55 max-w-md mx-auto mb-7">{c.sub}</p>
+                <p className="text-base text-white/60 max-w-lg mx-auto mb-6 leading-relaxed">{c.sub}</p>
+                <div className="text-left max-w-md mx-auto mb-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                  <h2 className="text-sm font-bold text-white mb-3">{c.getTitle}</h2>
+                  <ol className="space-y-2.5">
+                    {c.get.map((g, i) => (
+                      <li key={g} className="flex gap-3 text-sm text-white/80 leading-relaxed">
+                        <span className="shrink-0 w-5 h-5 mt-0.5 rounded-full bg-green-500/20 text-green-300 text-xs font-bold inline-flex items-center justify-center" aria-hidden="true">
+                          {(i + 1).toLocaleString(chatLang === 'bn' ? 'bn-BD' : 'en')}
+                        </span>
+                        <span>{g}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-xs text-white/50 mt-3 pt-3 border-t border-white/[0.08]">{c.getNote}</p>
+                </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {c.roles.map((r, i) => (
                     <button key={r} type="button" onClick={() => push({ opt: i })} className={chip}>{r}</button>
@@ -416,6 +456,7 @@ export default function MobilityClient() {
                       </p>
                     )}
                     <p className="text-sm text-white/75 leading-relaxed">{c.savedNote}</p>
+                    <p className="text-sm text-white/75 leading-relaxed mt-2">{c.accountNote}</p>
                     <p className="text-sm text-white/75 leading-relaxed mt-2">{c.note}</p>
                   </div>
                 )}
