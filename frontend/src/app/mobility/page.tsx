@@ -8,8 +8,6 @@ const description = 'Skilled worker profiles with video portfolios and career gu
 export const metadata: Metadata = {
   title,
   description,
-  // Placeholder until the section launches — remove this line to let search engines index it.
-  robots: { index: false, follow: true },
   alternates: { canonical: `${SITE_URL}/mobility` },
 };
 
