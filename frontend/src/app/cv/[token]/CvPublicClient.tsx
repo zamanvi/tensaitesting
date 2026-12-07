@@ -244,10 +244,6 @@ export default function CvPublicClient({ token }: { token: string }) {
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
               {T(C.print)} ({std.short})
             </button>
-            <a href={`/cv/${encodeURIComponent(token)}/documents`}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
-              {T(C.docs)}
-            </a>
             {wa ? (
               <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`CV reference ${cv?.ref ?? ''}`)}`}
                 target="_blank" rel="noopener noreferrer"

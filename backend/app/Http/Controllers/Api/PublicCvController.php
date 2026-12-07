@@ -33,18 +33,19 @@ class PublicCvController extends Controller
         return response()->json(CvPreview::publicVersion($access), 200, $headers);
     }
 
-    // GET /api/public/cv/{token}/proofs
-    // Only proofs that staff have checked; same link rules as the CV itself.
-    public function proofs(string $token): JsonResponse
+    // GET /api/public/docs/{docsToken}
+    // Private link staff send to an employer. Only proofs that staff have checked.
+    // Same 404 for every failure, never cached or indexed.
+    public function docs(string $docsToken): JsonResponse
     {
         $headers = ['Cache-Control' => 'no-store, max-age=0', 'X-Robots-Tag' => 'noindex, nofollow'];
 
-        if (! preg_match('/^[A-Za-z0-9]{32}$/', $token)) {
+        if (! preg_match('/^[A-Za-z0-9]{32}$/', $docsToken)) {
             return response()->json(['message' => 'Not found.'], 404, $headers);
         }
 
-        $access = CvAccess::with('candidate')->where('public_token', $token)->first();
-        if (! $access || ! $access->publicLinkIsLive()) {
+        $access = CvAccess::with('candidate')->where('docs_token', $docsToken)->first();
+        if (! $access || ! $access->docsLinkIsLive()) {
             return response()->json(['message' => 'Not found.'], 404, $headers);
         }
 

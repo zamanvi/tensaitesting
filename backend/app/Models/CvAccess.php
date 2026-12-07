@@ -26,7 +26,7 @@ class CvAccess extends Model
         'activated_by', 'activated_at',
         'share_consent_at', 'cv_submitted_at', 'sent_at',
         'ai_messages_used', 'ai_messages_limit', 'chat_log',
-        'public_token', 'public_enabled', 'admin_notes',
+        'public_token', 'public_enabled', 'docs_token', 'admin_notes',
     ];
 
     protected $casts = [
@@ -41,7 +41,7 @@ class CvAccess extends Model
     ];
 
     // Never leaves the server inside a model->toArray().
-    protected $hidden = ['chat_log', 'admin_notes'];
+    protected $hidden = ['chat_log', 'admin_notes', 'docs_token'];
 
     public function itemChecks(): HasMany
     {
@@ -94,6 +94,33 @@ class CvAccess extends Model
         return $this->public_token
             ? rtrim((string) config('app.frontend_url', 'https://www.tensaiconsultancy.com'), '/') . '/cv/' . $this->public_token
             : null;
+    }
+
+    // Private documents link (staff create it and send it to one employer).
+    public function docsLinkIsLive(): bool
+    {
+        return (bool) $this->docs_token && $this->canShare();
+    }
+
+    public function docsUrl(): ?string
+    {
+        return $this->docs_token
+            ? rtrim((string) config('app.frontend_url', 'https://www.tensaiconsultancy.com'), '/') . '/docs/' . $this->docs_token
+            : null;
+    }
+
+    // Created the first time staff open the link; stays the same afterwards.
+    public function ensureDocsToken(): string
+    {
+        if (! $this->docs_token) {
+            do {
+                $token = Str::random(32);
+            } while (static::where('docs_token', $token)->exists());
+
+            $this->forceFill(['docs_token' => $token])->save();
+        }
+
+        return $this->docs_token;
     }
 
     public function stage(): string

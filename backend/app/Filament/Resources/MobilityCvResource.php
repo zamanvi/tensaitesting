@@ -244,6 +244,29 @@ class MobilityCvResource extends Resource
                         Notification::make()->title('CV sent back for review')->warning()->send();
                     }),
 
+                // Private documents link. Not on the public CV or /mobility: staff copy it and
+                // send it by WhatsApp or e-mail when an employer asks. Created on first open.
+                Tables\Actions\Action::make('docs_link')
+                    ->label('Documents link')
+                    ->icon('heroicon-o-link')
+                    ->color('gray')
+                    ->visible(fn (CvAccess $r) => $r->canShare())
+                    ->modalHeading('Documents link')
+                    ->modalDescription('Copy this link and send it to the employer yourself. It shows only the proofs you have checked, and is not shown anywhere on the public site.')
+                    ->fillForm(function (CvAccess $record) {
+                        $record->ensureDocsToken();
+
+                        return ['link' => $record->docsUrl()];
+                    })
+                    ->form([
+                        Forms\Components\TextInput::make('link')
+                            ->label('Link')
+                            ->readOnly()
+                            ->copyable(copyMessage: 'Copied', copyMessageDuration: 1500),
+                    ])
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close'),
+
                 // Check the verifiable answers and the proof links. Only checked items show
                 // a Checked badge and checked proofs reach the employer documents page.
                 Tables\Actions\Action::make('verify')

@@ -15,7 +15,7 @@ export default function DocumentsClient({ token }: { token: string }) {
   const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
 
   useEffect(() => {
-    fetch(`${PUBLIC_API}/public/cv/${encodeURIComponent(token)}/proofs`, { cache: 'no-store' })
+    fetch(`${PUBLIC_API}/public/docs/${encodeURIComponent(token)}`, { cache: 'no-store' })
       .then(r => {
         if (!r.ok) throw new Error('not found');
         return r.json() as Promise<ProofsResponse>;
@@ -27,10 +27,6 @@ export default function DocumentsClient({ token }: { token: string }) {
   return (
     <main className="min-h-screen bg-[#f4f6f9] text-slate-900">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <a href={`/cv/${encodeURIComponent(token)}`} className="text-xs font-bold text-sky-800 hover:underline">
-          ← {T({ en: 'Back to CV', bn: 'CV-তে ফিরুন', ja: 'CVに戻る' })}
-        </a>
-
         <header className="space-y-1">
           <h1 className="text-2xl font-extrabold text-[#092c4c]">
             {T({ en: 'Documents', bn: 'প্রমাণপত্র', ja: '証明書' })}
