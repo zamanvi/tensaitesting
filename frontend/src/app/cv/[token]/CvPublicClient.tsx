@@ -150,6 +150,13 @@ export default function CvPublicClient({ token }: { token: string }) {
   const lines = (v?: string) => (v ?? '').split(/\n+/).map(s => s.trim()).filter(Boolean);
   const list = (v?: string) => (v ?? '').split(/[,\n،]+/).map(s => s.trim()).filter(Boolean);
 
+  // First-glance strengths under the role: experience, language tests and start date.
+  const highlights = [
+    byKey.experience,
+    ...Array.from(new Set((byKey.languages ?? '').match(/JLPT\s?N[1-5]|JFT[-\s]?Basic(?:\s?A\d)?/gi) ?? [])).slice(0, 2),
+    byKey.available_from ? `${T(C.availability)}: ${byKey.available_from}` : '',
+  ].filter(Boolean) as string[];
+
   const std = STANDARDS[standard];
   const isSample = (cv?.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
   const wa = (contact.cv_whatsapp || contact.support_whatsapp || '').replace(/\D+/g, '');
@@ -266,10 +273,6 @@ export default function CvPublicClient({ token }: { token: string }) {
 
         {state === 'ok' && cv && (
           <>
-            {isSample && (
-              <p className="no-print rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">{T(C.sampleNotice)}</p>
-            )}
-
             <div className="no-print flex items-center justify-between px-1 text-xs">
               <span className="px-2.5 py-1 rounded-lg bg-[#092c4c] text-white font-mono text-[11px] font-bold">{std.label}</span>
               <span className="text-[11px] text-slate-400 font-semibold">{std.short}</span>
@@ -353,6 +356,9 @@ export default function CvPublicClient({ token }: { token: string }) {
                         <span className="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">{std.short}</span>
                       </div>
                       {cv.headline && <div className="text-sm sm:text-base font-bold text-[#0f4c81]">{cv.headline}</div>}
+                      {highlights.length > 0 && (
+                        <div className="text-xs sm:text-sm font-semibold text-slate-600">{highlights.join(' • ')}</div>
+                      )}
                       <div className="pt-2 mt-2 border-t border-slate-200/80 text-[11px] sm:text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {byKey.district && <span>{byKey.district}</span>}
                         {byKey.district && cv.ref && <span>•</span>}
@@ -376,7 +382,9 @@ export default function CvPublicClient({ token }: { token: string }) {
                     )}
 
                     <section className="space-y-3">
-                      <h2 className="text-xs font-extrabold uppercase tracking-widest text-[#092c4c] border-b-2 border-[#0f4c81]/20 pb-1.5">{T(C.experience)}</h2>
+                      <h2 className="text-xs font-extrabold uppercase tracking-widest text-[#092c4c] border-b-2 border-[#0f4c81]/20 pb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <span>{T(C.experience)}</span>{pillFor(!!byChecked.work_summary)}
+                      </h2>
                       {lines(byKey.work_summary).length === 0 ? (
                         <p className="text-sm text-slate-500">{T(C.workNone)}</p>
                       ) : (
@@ -384,10 +392,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                           <div key={i} className="rounded-xl border border-slate-200 bg-white p-4 relative overflow-hidden">
                             <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#092c4c]" />
                             <div className="pl-2 space-y-1.5">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed">{line}</p>
-                                {pillFor(!!byChecked.work_summary)}
-                              </div>
+                              <p className="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed">{line}</p>
                             </div>
                           </div>
                         ))
@@ -397,11 +402,12 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     {byKey.education && (
                       <section className="space-y-3">
-                        <h2 className="text-xs font-extrabold uppercase tracking-widest text-[#092c4c] border-b-2 border-[#0f4c81]/20 pb-1.5">{T(C.education)}</h2>
+                        <h2 className="text-xs font-extrabold uppercase tracking-widest text-[#092c4c] border-b-2 border-[#0f4c81]/20 pb-1.5 flex flex-wrap items-center justify-between gap-2">
+                          <span>{T(C.education)}</span>{pillFor(!!byChecked.education)}
+                        </h2>
                         {lines(byKey.education).map((line, i) => (
                           <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-wrap items-center justify-between gap-2">
                             <div className="text-xs sm:text-sm font-extrabold text-slate-900">{line}</div>
-                            {pillFor(!!byChecked.education)}
                           </div>
                         ))}
                       </section>
@@ -446,7 +452,10 @@ export default function CvPublicClient({ token }: { token: string }) {
               </div>
             </section>
 
-            <p className="text-xs text-slate-500 leading-relaxed">{T(C.foot)}</p>
+            <div className="no-print space-y-1">
+              <p className="text-xs text-slate-500 leading-relaxed">{T(C.foot)}</p>
+              {isSample && <p className="text-[11px] text-slate-400">{T(C.sampleNotice)}</p>}
+            </div>
           </>
         )}
       </main>
