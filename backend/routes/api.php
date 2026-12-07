@@ -36,6 +36,8 @@ use Illuminate\Support\Facades\Route;
 // Shareable CV link (switched on by staff, only with the person's consent).
 Route::get('/public/cv/{token}', [\App\Http\Controllers\Api\PublicCvController::class, 'show'])
     ->middleware('throttle:60,1,public-cv');
+Route::get('/public/cv/{token}/proofs', [\App\Http\Controllers\Api\PublicCvController::class, 'proofs'])
+    ->middleware('throttle:60,1,public-cv');
 Route::get('/public/mobility', [PublicMobilityController::class, 'index'])->middleware('throttle:60,1,public-mobility');
 
 Route::get('/feed',               [PostController::class, 'index']);
@@ -134,6 +136,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/cv/answer',       [StudentCvController::class, 'answer'])->middleware('throttle:90,1,cv-answer');
         Route::post('/cv/submit',       [StudentCvController::class, 'submit'])->middleware('throttle:20,1,cv-submit');
         Route::post('/cv/visibility',   [StudentCvController::class, 'visibility'])->middleware('throttle:30,1,cv-visibility');
+        Route::post('/cv/proofs',       [StudentCvController::class, 'addProof'])->middleware('throttle:30,1,cv-proof');
+        Route::delete('/cv/proofs/{id}', [StudentCvController::class, 'removeProof'])->middleware('throttle:30,1,cv-proof');
         Route::post('/help-request', [HelpRequestController::class, 'store']);
         Route::get('/help-requests', [HelpRequestController::class, 'myRequests']);
         Route::get('/leads',        [LeadController::class, 'myLeads']);

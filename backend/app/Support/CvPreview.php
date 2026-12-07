@@ -67,6 +67,7 @@ class CvPreview
     public static function publicVersion(CvAccess $access): array
     {
         $full = self::build($access);
+        $checked = \App\Models\CvItemCheck::where('cv_access_id', $access->id)->pluck('field_key')->all();
 
         $sections = [];
         foreach ($full['sections'] as $section) {
@@ -78,17 +79,18 @@ class CvPreview
                 if ($item['key'] === 'date_of_birth') {
                     try {
                         $items[] = [
-                            'key'   => 'age',
-                            'label' => 'Age / বয়স',
-                            'value' => (string) \Carbon\Carbon::parse($item['value'])->age,
-                            'type'  => 'text',
+                            'key'     => 'age',
+                            'label'   => 'Age / বয়স',
+                            'value'   => (string) \Carbon\Carbon::parse($item['value'])->age,
+                            'type'    => 'text',
+                            'checked' => in_array('date_of_birth', $checked, true),
                         ];
                     } catch (\Throwable) {
                         // An unreadable date is simply not shown.
                     }
                     continue;
                 }
-                $items[] = $item;
+                $items[] = $item + ['checked' => in_array($item['key'], $checked, true)];
             }
             if ($items) {
                 $sections[] = ['title' => $section['title'], 'items' => $items];
@@ -100,6 +102,7 @@ class CvPreview
             'name'     => self::shortName($full['name']),
             'headline' => $full['headline'],
             'summary'  => $full['summary'],
+            'photo'    => $access->user?->avatar_url,
             'sections' => $sections,
         ];
     }

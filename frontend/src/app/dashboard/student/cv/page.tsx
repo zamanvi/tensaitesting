@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { pickLang, type CvLang, type CvQuestion, type CvState } from '@/components/cv/cvTypes';
+import ProofLinks from '@/components/cv/ProofLinks';
 
 // My CV: one form, grouped into sections. The person fills it in themselves;
 // staff control only visibility (hold, share link) and approval. Each field is
@@ -92,6 +93,7 @@ export default function StudentCVPage() {
   return (
     <StudentLayout title={t('My CV', '私の履歴書', 'আমার সিভি')}>
       <div className="max-w-3xl mx-auto space-y-6">
+        {cv?.enabled && <ProofLinks proofs={cv.proofs ?? []} />}
 
         {onHold && (
           <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">

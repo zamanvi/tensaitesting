@@ -43,6 +43,8 @@ export interface CvState {
   interview: CvInterviewState | null;
   preview: CvPreviewData | null;
   assistant: { used: number; limit: number; remaining: number; summary_available: boolean } | null;
+  // Proof links the person keeps in their own drive. checked_at is set when staff have checked the link.
+  proofs?: { id: number; title: string; url: string; checked_at: string | null }[];
   // Shown when staff have put the CV on hold (text from CV Settings).
   hold_notice?: { en: string; bn: string } | null;
   // approved = staff sent it; public = the person chose to show it; live = actually listed now.

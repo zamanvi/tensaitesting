@@ -46,7 +46,13 @@ class AccountController extends Controller
             try { Storage::disk($disk)->delete($user->avatar); } catch (\Throwable) {}
         }
 
-        $path = $request->file('avatar')->store("avatars/{$user->id}", $disk);
+        // Resized to a 400 x 500 portrait, so the same photo works for the account and the CV
+        // without a heavy file. Stored as JPG.
+        $image = (new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver()))
+            ->read($request->file('avatar')->getRealPath())
+            ->cover(400, 500);
+        $path = "avatars/{$user->id}/" . \Illuminate\Support\Str::uuid() . '.jpg';
+        Storage::disk($disk)->put($path, (string) $image->toJpeg(85));
         $user->update(['avatar' => $path]);
 
         return response()->json(['avatar_url' => Storage::disk($disk)->url($path)]);

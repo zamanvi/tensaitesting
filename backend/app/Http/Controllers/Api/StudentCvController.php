@@ -105,6 +105,38 @@ class StudentCvController extends Controller
         return response()->json($this->payload($this->accessFor($request)));
     }
 
+    // POST /api/student/cv/proofs  { title, url }
+    // A proof is a link the person keeps in their own drive. Staff check it before it is shown.
+    public function addProof(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'url'   => 'required|url:http,https|max:500',
+        ]);
+
+        $access = $this->accessFor($request);
+        if (! $access || ! $access->isActive()) {
+            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
+        }
+
+        $access->proofs()->create(['title' => $data['title'], 'url' => $data['url']]);
+
+        return response()->json($this->payload($this->accessFor($request)));
+    }
+
+    // DELETE /api/student/cv/proofs/{id}
+    public function removeProof(Request $request, int $id): JsonResponse
+    {
+        $access = $this->accessFor($request);
+        if (! $access || ! $access->isActive()) {
+            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
+        }
+
+        $access->proofs()->whereKey($id)->delete();
+
+        return response()->json($this->payload($this->accessFor($request)));
+    }
+
     private function accessFor(Request $request): ?CvAccess
     {
         return CvAccess::with(['application', 'candidate'])
@@ -134,6 +166,12 @@ class StudentCvController extends Controller
                 'country_formats'    => Setting::get('cv_rule_country_formats', ''),
                 'document_checklist' => Setting::get('cv_rule_document_checklist', ''),
             ],
+            'proofs'      => $enabled ? $access->proofs()->get()->map(fn ($p) => [
+                'id'         => $p->id,
+                'title'      => $p->title,
+                'url'        => $p->url,
+                'checked_at' => $p->checked_at?->toDateString(),
+            ])->values() : [],
             'stage'       => $access !== null ? $access->stage() : null,
             'application' => $enabled && $access->application ? [
                 'id'               => $access->application->id,

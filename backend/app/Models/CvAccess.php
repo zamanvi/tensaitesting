@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\JobCvTemplate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -41,6 +42,16 @@ class CvAccess extends Model
 
     // Never leaves the server inside a model->toArray().
     protected $hidden = ['chat_log', 'admin_notes'];
+
+    public function itemChecks(): HasMany
+    {
+        return $this->hasMany(CvItemCheck::class, 'cv_access_id');
+    }
+
+    public function proofs(): HasMany
+    {
+        return $this->hasMany(CvProof::class, 'cv_access_id')->orderBy('id');
+    }
 
     public function user(): BelongsTo
     {

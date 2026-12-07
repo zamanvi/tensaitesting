@@ -244,6 +244,75 @@ class MobilityCvResource extends Resource
                         Notification::make()->title('CV sent back for review')->warning()->send();
                     }),
 
+                // Check the verifiable answers and the proof links. Only checked items show
+                // a Checked badge and checked proofs reach the employer documents page.
+                Tables\Actions\Action::make('verify')
+                    ->label('Verify')
+                    ->icon('heroicon-o-shield-check')
+                    ->color('info')
+                    ->visible(fn (CvAccess $r) => $r->application_id !== null)
+                    ->modalHeading('Verify this CV')
+                    ->modalDescription('Tick only what you have checked. A changed answer loses its tick by itself.')
+                    ->modalWidth('3xl')
+                    ->form(function (CvAccess $record) {
+                        $checks = $record->itemChecks()->pluck('field_key')->all();
+                        $labels = collect($record->application?->form_data ?? []);
+                        $fields = [];
+                        $template = $record->application ? \App\Models\FormTemplate::with('activeFieldGroups.activeBoxes.activeFields')->find($record->application->form_template_id) : null;
+                        $questions = [];
+                        foreach ($template?->activeFieldGroups ?? [] as $group) {
+                            foreach ($group->activeBoxes as $box) {
+                                foreach ($box->activeFields as $field) {
+                                    $questions[$field->field_key] = $field->label;
+                                }
+                            }
+                        }
+                        foreach (\App\Models\CvItemCheck::VERIFIABLE as $key) {
+                            if (! $labels->has($key) || trim((string) $labels->get($key)) === '') {
+                                continue;
+                            }
+                            $fields[] = Forms\Components\Toggle::make('item_' . $key)
+                                ->label(($questions[$key] ?? $key) . ': ' . \Illuminate\Support\Str::limit((string) $labels->get($key), 90))
+                                ->default(in_array($key, $checks, true));
+                        }
+                        foreach ($record->proofs as $proof) {
+                            $fields[] = Forms\Components\Placeholder::make('proof_link_' . $proof->id)
+                                ->label($proof->title)
+                                ->content(new HtmlString('<a href="' . e($proof->url) . '" target="_blank" rel="noopener" class="underline text-primary-600">Open link</a>'));
+                            $fields[] = Forms\Components\Toggle::make('proof_' . $proof->id)
+                                ->label('Checked: ' . $proof->title)
+                                ->default($proof->checked_at !== null);
+                        }
+
+                        return $fields ?: [Forms\Components\Placeholder::make('none')->content('Nothing to check yet.')];
+                    })
+                    ->action(function (CvAccess $record, array $data) {
+                        $by = auth()->id();
+                        $now = now();
+                        foreach (\App\Models\CvItemCheck::VERIFIABLE as $key) {
+                            if (! array_key_exists('item_' . $key, $data)) {
+                                continue;
+                            }
+                            $existing = $record->itemChecks()->where('field_key', $key)->first();
+                            if ($data['item_' . $key] && ! $existing) {
+                                $record->itemChecks()->create(['field_key' => $key, 'checked_by_user_id' => $by, 'checked_at' => $now]);
+                            } elseif (! $data['item_' . $key] && $existing) {
+                                $existing->delete();
+                            }
+                        }
+                        foreach ($record->proofs as $proof) {
+                            $on = (bool) ($data['proof_' . $proof->id] ?? false);
+                            if ($on && $proof->checked_at === null) {
+                                $proof->forceFill(['checked_at' => $now, 'checked_by_user_id' => $by])->save();
+                            } elseif (! $on && $proof->checked_at !== null) {
+                                $proof->forceFill(['checked_at' => null, 'checked_by_user_id' => null])->save();
+                            }
+                        }
+                        self::log($record, self::stamp() . ' — VERIFY updated by ' . (auth()->user()?->name ?? 'staff'));
+
+                        Notification::make()->title('Verification saved')->success()->send();
+                    }),
+
                 // Hide from /mobility. Requires a reason; logged in admin notes.
                 Tables\Actions\Action::make('hold')
                     ->label('Place on hold')
