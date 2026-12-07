@@ -43,6 +43,10 @@ class ApplicationController extends Controller
             $q->where('branch_id', $user->branch_id);
         } else {
             $q->where('user_id', $user->id);
+            // Job CVs belong to My CV, not My Application. Students never see them here.
+            if ($user->gateway_type === 'student') {
+                $q->withoutJobCvs();
+            }
         }
 
         if ($request->query('status')) $q->where('status', $request->query('status'));
