@@ -190,7 +190,7 @@ export default function CvPublicClient({ token }: { token: string }) {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#0f172a]">
       {/* Print sizing for the chosen country standard (only the CV sheet prints) */}
-      <style>{`@media print { @page { size: ${std.css}; margin: 7mm; } .no-print, .print\\:hidden { display: none !important; } body { background: #fff !important; } .print-sheet { box-shadow: none !important; border-radius: 0 !important; } }`}</style>
+      <style>{`@media print { @page { size: ${std.css}; margin: 7mm; } .no-print, .print\\:hidden { display: none !important; } body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .print-sheet { box-shadow: none !important; border-radius: 0 !important; } }`}</style>
 
       <header className="no-print bg-white/95 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -279,9 +279,9 @@ export default function CvPublicClient({ token }: { token: string }) {
             </div>
 
             <article className="print-sheet bg-white rounded-2xl border border-slate-300/90 shadow-lg overflow-hidden">
-              <div className="grid grid-cols-1 md:grid-cols-12">
+              <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12">
                 {/* Left sidebar */}
-                <aside className="md:col-span-4 bg-slate-100/90 border-b md:border-b-0 md:border-r border-slate-200/90 flex print:bg-slate-100">
+                <aside className="md:col-span-4 print:col-span-4 bg-slate-100/90 border-b md:border-b-0 md:border-r print:border-b-0 print:border-r border-slate-200/90 flex print:bg-slate-100">
                   <div className="w-2.5 bg-[#092c4c] shrink-0" />
                   <div className="flex-1 p-5 sm:p-6 space-y-5">
                     {std.photo && (
@@ -348,7 +348,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                 </aside>
 
                 {/* Right main column */}
-                <div className="md:col-span-8 bg-white p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div className="md:col-span-8 print:col-span-8 bg-white p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="space-y-6">
                     <header className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-5 space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">

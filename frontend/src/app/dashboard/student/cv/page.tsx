@@ -122,6 +122,26 @@ export default function StudentCVPage() {
     setTimeout(() => setSavedAt(false), 3000);
   };
 
+  // Readiness tips: plain rules on what the person has typed so far. Nothing is sent anywhere
+  // and nothing is added to the CV; the tips only say what would make it stronger.
+  const answer = (k: string) => {
+    const q = questions.find(x => x.key === k);
+    return q ? valueOf(q).trim() : '';
+  };
+  const readinessTips: string[] = [];
+  if (/japan|জাপান|日本/i.test(answer('target_country')) && !/jlpt|jft|nat-?test/i.test(answer('languages'))) {
+    readinessTips.push(t('For work in Japan, write your Japanese level (for example JLPT N4 or JFT-Basic A2) in Languages.', '日本での就労には、言語欄に日本語レベル（例：JLPT N4、JFT-Basic A2）を書きましょう。', 'জাপানে কাজের জন্য ভাষার ঘরে জাপানি ভাষার লেভেল (যেমন JLPT N4 বা JFT-Basic A2) লিখুন।'));
+  }
+  if (answer('desired_job') && answer('experience') && answer('work_summary').length < 30) {
+    readinessTips.push(t('Add each job you did, with the years and the place, in “What work have you done?”.', '「どんな仕事をしましたか」に、年数と場所を添えて各仕事を書きましょう。', '“কী কী কাজ করেছেন” ঘরে প্রতিটি কাজ, বছর ও জায়গাসহ লিখুন।'));
+  }
+  if ((answer('training') || answer('licence_type')) && (cv?.proofs ?? []).length === 0) {
+    readinessTips.push(t('Add a proof link for your certificate so staff can check it and show a tick.', '証明書の確認用リンクを追加すると、スタッフが確認してチェックマークが付きます。', 'সার্টিফিকেটের প্রমাণ লিংক দিন, তাহলে স্টাফ যাচাই করে টিক দেখাতে পারবে।'));
+  }
+  if (!answer('skills')) {
+    readinessTips.push(t('List your main skills, tools and machines. Employers search by them.', '主なスキル・道具・機械を書きましょう。雇用主はそれで検索します。', 'প্রধান দক্ষতা, যন্ত্রপাতি ও মেশিন লিখুন। নিয়োগকর্তারা এগুলো দিয়েই খোঁজেন।'));
+  }
+
   const progress = Math.max(0, Math.min(100, cv?.application?.progress ?? 0));
 
   if (!isStudent) {
@@ -337,6 +357,37 @@ export default function StudentCVPage() {
             {save.isPending ? t('Saving…', '保存中…', 'সেভ হচ্ছে…') : <><Circle size={8} className="fill-emerald-500 text-emerald-500" /> {t('Saved automatically when you leave a box.', '入力欄を離れると自動保存されます。', 'ঘর ছাড়লেই নিজে থেকে সেভ হয়।')}</>}
           </p>
         </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">{t('Live preview', 'プレビュー', 'লাইভ প্রিভিউ')}</h2>
+          <div className="flex items-start gap-3">
+            <div className="w-14 h-[70px] rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-[10px] text-slate-400">
+              {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : t('No photo', '写真なし', 'ছবি নেই')}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 truncate">{cv?.preview?.name ?? '—'}</p>
+              <p className="text-xs font-semibold text-[#0f4c81]">{answer('desired_job') || cv?.preview?.headline || t('Your job title', '職種', 'আপনার পদ')}</p>
+              <p className="text-[11px] text-slate-500">{[answer('target_country'), answer('experience')].filter(Boolean).join(' • ') || t('Country • experience', '国 • 経験', 'দেশ • অভিজ্ঞতা')}</p>
+            </div>
+          </div>
+          {answer('skills') && (
+            <div className="flex flex-wrap gap-1">
+              {answer('skills').split(/[,\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 5).map(x => (
+                <span key={x} className="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] text-slate-700">{x}</span>
+              ))}
+            </div>
+          )}
+          <p className="text-[11px] text-slate-400">{t('This is how your CV starts. The full CV opens after staff check it.', 'これは履歴書の冒頭部分です。全文はスタッフの確認後に表示されます。', 'আপনার CV-র শুরুর অংশ এমন দেখাবে। পূর্ণ CV স্টাফ যাচাইয়ের পর খুলবে।')}</p>
+        </section>
+
+        {readinessTips.length > 0 && (
+          <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 space-y-2">
+            <h2 className="text-sm font-semibold text-amber-900">{t('To make it stronger', 'さらに良くするには', 'আরও ভালো করতে')}</h2>
+            <ul className="text-xs text-amber-900 space-y-1.5 list-disc pl-4">
+              {readinessTips.map(x => <li key={x}>{x}</li>)}
+            </ul>
+          </section>
+        )}
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
           <h2 className="text-sm font-semibold text-slate-900">{t('Tips for a strong CV', '良い履歴書のコツ', 'ভালো CV-র টিপস')}</h2>
