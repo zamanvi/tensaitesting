@@ -239,6 +239,8 @@ class StudentCvController extends Controller
                 'url'        => $p->url,
                 'checked_at' => $p->checked_at?->toDateString(),
             ])->values() : [],
+            // Countries to choose from (staff keep this list in the admin panel).
+            'destinations' => \App\Models\CvDestination::active()->map->toPublic()->values(),
             'stage'       => $access !== null ? $access->stage() : null,
             'application' => $enabled && $access->application ? [
                 'id'               => $access->application->id,

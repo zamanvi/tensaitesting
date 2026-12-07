@@ -33,7 +33,16 @@ export interface CvPreviewData {
   progress: number;
 }
 
+// A country the person can choose for their CV (list kept by staff).
+export interface CvDestinationInfo {
+  code: string;
+  name: { en: string; bn: string; ja: string };
+  paper: string;
+  hidden: string[];
+}
+
 export interface CvState {
+  destinations?: CvDestinationInfo[];
   enabled: boolean;
   paused: boolean;
   stage: 'filling' | 'review' | 'sent' | null;

@@ -96,7 +96,7 @@ class MobilitySampleCvSeeder extends Seeder
                     'gender'         => $sample['gender'] === 'Female' ? 'Female / নারী' : 'Male / পুরুষ',
                     'desired_job'    => $sample['job'],
                     'job_category'   => $sample['category'],
-                    'target_country' => $sample['country'],
+                    'cv_destinations' => str_contains($sample['country'], 'US') ? 'usa,canada' : 'japan',
                     'languages'      => $sample['languages'],
                     'experience'     => $sample['experience'],
                     'education'      => $sample['education'],

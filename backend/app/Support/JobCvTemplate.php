@@ -58,7 +58,7 @@ class JobCvTemplate
                         'Caregiver / কেয়ারগিভার', 'Teacher / শিক্ষক', 'Engineer / ইঞ্জিনিয়ার',
                         'Office or admin / অফিস', 'Factory or machine / ফ্যাক্টরি', 'Other / অন্যান্য',
                     ]],
-                    ['target_country', 'Country you would like to work in / যে দেশে কাজ করতে চান', 'text', false],
+                    ['cv_destinations', 'Countries you want your CV for / যে দেশগুলোর জন্য CV চান', 'text', true],
                 ]],
                 ['Experience / অভিজ্ঞতা', [
                     ['experience', 'Years of experience / কত বছরের অভিজ্ঞতা', 'text', true],

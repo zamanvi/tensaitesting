@@ -39,9 +39,9 @@ class MobilityCvResource extends Resource
 
     // Country filter: label => words that may appear in the target_country answer.
     public const COUNTRY_FILTERS = [
-        'japan' => ['label' => 'Japan', 'match' => ['Japan']],
-        'us'    => ['label' => 'US', 'match' => ['US', 'USA', 'United States']],
-        'eu'    => ['label' => 'EU', 'match' => ['EU', 'Europe']],
+        'japan' => ['label' => 'Japan', 'match' => ['Japan'], 'codes' => ['japan']],
+        'us'    => ['label' => 'US', 'match' => ['US', 'USA', 'United States'], 'codes' => ['usa', 'canada']],
+        'eu'    => ['label' => 'EU', 'match' => ['EU', 'Europe'], 'codes' => ['europe']],
     ];
 
     public static function canAccess(): bool
@@ -119,7 +119,8 @@ class MobilityCvResource extends Resource
 
                 Tables\Columns\TextColumn::make('country')
                     ->label('Country')
-                    ->getStateUsing(fn (CvAccess $r) => static::answer($r, 'target_country', $r->candidate?->target_country))
+                    ->getStateUsing(fn (CvAccess $r) => \App\Models\CvDestination::namesFor($r->application?->form_data['cv_destinations'] ?? null)
+                        ?: static::answer($r, 'target_country', $r->candidate?->target_country))
                     ->placeholder('Not told')
                     ->toggleable(),
 
@@ -192,6 +193,10 @@ class MobilityCvResource extends Resource
                         }
 
                         return $q->whereHas('application', fn (Builder $a) => $a->where(function (Builder $w) use ($key) {
+                            foreach (self::COUNTRY_FILTERS[$key]['codes'] as $code) {
+                                $w->orWhere('form_data->cv_destinations', 'like', '%' . $code . '%');
+                            }
+                            // Older CVs that still carry the free-text answer.
                             foreach (self::COUNTRY_FILTERS[$key]['match'] as $word) {
                                 $w->orWhere('form_data->target_country', 'like', '%' . $word . '%');
                             }

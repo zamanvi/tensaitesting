@@ -47,9 +47,11 @@ class PublicMobilityController extends Controller
                     'name'         => $cv['name'] ?? null,
                     'headline'     => $cv['headline'] ?? null,
                     'job'          => self::text($data['desired_job'] ?? null),
-                    'country'      => self::text($data['target_country'] ?? null),
+                    'country'      => \App\Models\CvDestination::namesFor($data['cv_destinations'] ?? null) ?: self::text($data['target_country'] ?? null),
                     'languages'    => self::text($data['languages'] ?? null),
-                    'photo'        => $cv['photo'] ?? null,
+                    // The directory card keeps showing the profile photo; the CV page itself follows the
+                    // chosen countries' rules (a country that hides the photo never sends it).
+                    'photo'        => $access->user?->avatar_url,
                     // Number of document links staff have checked (shown as a Docs badge).
                     'docs'         => $access->proofs()->whereNotNull('checked_at')->count(),
                     // "checked" when staff have checked at least one answer; otherwise self-reported.

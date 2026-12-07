@@ -8,6 +8,7 @@ import { useMemo, useState, type ChangeEvent } from 'react';
 import { pickLang, type CvLang, type CvQuestion, type CvState } from '@/components/cv/cvTypes';
 import ProofLinks from '@/components/cv/ProofLinks';
 import PhotoUpload from '@/components/cv/PhotoUpload';
+import DestinationPicker from '@/components/cv/DestinationPicker';
 import ImproveBox from '@/components/cv/ImproveBox';
 import { User, Briefcase, GraduationCap, Clock, CheckCircle2, Circle } from 'lucide-react';
 
@@ -128,8 +129,10 @@ export default function StudentCVPage() {
     const q = questions.find(x => x.key === k);
     return q ? valueOf(q).trim() : '';
   };
+  const destNames = () => answer('cv_destinations').split(',').map(c => c.trim()).filter(Boolean)
+    .map(c => { const d = (cv?.destinations ?? []).find(x => x.code === c); return d ? (d.name[l] || d.name.en) : c; }).join(', ');
   const readinessTips: string[] = [];
-  if (/japan|জাপান|日本/i.test(answer('target_country')) && !/jlpt|jft|nat-?test/i.test(answer('languages'))) {
+  if (answer('cv_destinations').split(',').includes('japan') && !/jlpt|jft|nat-?test/i.test(answer('languages'))) {
     readinessTips.push(t('For work in Japan, write your Japanese level (for example JLPT N4 or JFT-Basic A2) in Languages.', '日本での就労には、言語欄に日本語レベル（例：JLPT N4、JFT-Basic A2）を書きましょう。', 'জাপানে কাজের জন্য ভাষার ঘরে জাপানি ভাষার লেভেল (যেমন JLPT N4 বা JFT-Basic A2) লিখুন।'));
   }
   if (answer('desired_job') && answer('experience') && answer('work_summary').length < 30) {
@@ -232,12 +235,15 @@ export default function StudentCVPage() {
                   disabled: onHold,
                   className: 'mt-1 w-full min-h-[44px] rounded-md border border-slate-300 px-3 text-sm disabled:bg-slate-100',
                 };
-                const wide = q.type === 'textarea' ? 'sm:col-span-2' : '';
+                const wide = q.type === 'textarea' || q.key === 'cv_destinations' ? 'sm:col-span-2' : '';
                 return (
                   <div key={q.key} className={wide}>
                     <label htmlFor={id} className="text-sm font-medium text-slate-800">{label}</label>
                     {q.hint && <p className="text-xs text-slate-500">{pickLang(q.hint, l)}</p>}
-                    {q.type === 'select' ? (
+                    {q.key === 'cv_destinations' ? (
+                      <DestinationPicker destinations={cv?.destinations ?? []} value={valueOf(q)} lang={l} disabled={onHold}
+                        onChange={v => { setDrafts(d => ({ ...d, [q.key]: v })); save.mutate({ field_key: q.key, value: v }); }} />
+                    ) : q.type === 'select' ? (
                       <select {...common}>
                         <option value="">{t('Choose', '選択', 'বাছুন')}</option>
                         {q.options.map(o => <option key={o} value={o}>{pickLang(o, l)}</option>)}
@@ -367,7 +373,7 @@ export default function StudentCVPage() {
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900 truncate">{cv?.preview?.name ?? '—'}</p>
               <p className="text-xs font-semibold text-[#0f4c81]">{answer('desired_job') || cv?.preview?.headline || t('Your job title', '職種', 'আপনার পদ')}</p>
-              <p className="text-[11px] text-slate-500">{[answer('target_country'), answer('experience')].filter(Boolean).join(' • ') || t('Country • experience', '国 • 経験', 'দেশ • অভিজ্ঞতা')}</p>
+              <p className="text-[11px] text-slate-500">{[destNames(), answer('experience')].filter(Boolean).join(' • ') || t('Country • experience', '国 • 経験', 'দেশ • অভিজ্ঞতা')}</p>
             </div>
           </div>
           {answer('skills') && (

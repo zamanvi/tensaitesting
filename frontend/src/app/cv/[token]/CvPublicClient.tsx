@@ -6,7 +6,10 @@ import QRCode from 'qrcode';
 
 interface Item { key: string; label: string; value: string; type?: string; checked?: boolean }
 interface Section { title: string; items: Item[] }
+interface Dest { code: string; name: Copy; paper: string; hidden: string[] }
 interface PublicCv {
+  destinations?: Dest[];
+  destinations_chosen?: boolean;
   photo?: string | null;
   ref: string | null;
   name: string | null;
@@ -23,14 +26,21 @@ const SAMPLE_REF_PREFIX = 'SMP';
 type Copy = { en: string; bn: string; ja: string };
 const tr = (lang: string, v: Copy) => (lang === 'bn' ? v.bn : lang === 'ja' ? v.ja : v.en);
 
-// Country CV standards offered in the toolbar. US hides photo and age/DOB.
-const STANDARDS = {
-  jp_b5: { label: 'Japan — JIS B5 (182 × 257 mm)', short: 'JIS B5', css: '182mm 257mm', width: 'max-w-4xl', photo: true },
-  jp_a4: { label: 'Japan — A4 (210 × 297 mm)', short: 'JAPAN A4', css: 'A4 portrait', width: 'max-w-5xl', photo: true },
-  euro_a4: { label: 'Euro / Global — A4 (210 × 297 mm)', short: 'EURO A4', css: 'A4 portrait', width: 'max-w-5xl', photo: true },
-  us_letter: { label: 'US / North America — US Letter (8.5 × 11 in)', short: 'US LETTER', css: 'letter portrait', width: 'max-w-5xl', photo: false },
-} as const;
-type StandardKey = keyof typeof STANDARDS;
+// Paper sizes the print layout supports. The country decides the starting size; the reader may change it.
+const PAPERS: Record<string, { label: string; short: string; css: string; width: string }> = {
+  a4: { label: 'A4 (210 × 297 mm)', short: 'A4', css: 'A4 portrait', width: 'max-w-5xl' },
+  b5: { label: 'JIS B5 (182 × 257 mm)', short: 'JIS B5', css: '182mm 257mm', width: 'max-w-4xl' },
+  letter: { label: 'US Letter (8.5 × 11 in)', short: 'US LETTER', css: 'letter portrait', width: 'max-w-5xl' },
+  legal: { label: 'US Legal (8.5 × 14 in)', short: 'US LEGAL', css: 'legal portrait', width: 'max-w-5xl' },
+  a5: { label: 'A5 (148 × 210 mm)', short: 'A5', css: 'A5 portrait', width: 'max-w-3xl' },
+};
+// Used only if the server sends no country list.
+const FALLBACK_DEST: Dest = {
+  code: 'global',
+  name: { en: 'Euro / Global', bn: 'Euro / Global', ja: 'Euro / Global' },
+  paper: 'a4',
+  hidden: [],
+};
 
 const C = {
   ribbonSub: { en: 'Structured employer decision CV & practical proof', bn: 'এমপ্লয়ার ডিসিশন সিভি ও বাস্তব কাজের প্রমাণ', ja: '雇用主向け履歴書と実技の証明' },
@@ -41,7 +51,9 @@ const C = {
     ja: 'Tensaiは相談・技術プラットフォームです。就職やビザを保証しません。手続きは認可を受けた提携機関が行います。',
   },
   outsideHint: { en: 'Controls and videos stay outside the printable CV', bn: 'অ্যাকশন বাটন ও ভিডিও মূল সিভির বাইরে থাকে', ja: '操作ボタンと動画は印刷される履歴書の外に置かれます' },
-  standard: { en: 'CV standard:', bn: 'সিভি স্ট্যান্ডার্ড:', ja: '履歴書の形式:' },
+  standard: { en: 'CV format for:', bn: 'সিভি ফরম্যাট (দেশ):', ja: '対象国:' },
+  paper: { en: 'Paper:', bn: 'কাগজ:', ja: '用紙:' },
+  omitted: { en: 'format: photo and age omitted', bn: 'ফরম্যাট: ছবি ও বয়স বাদ', ja: '形式: 写真と年齢は非表示' },
   share: { en: 'Share link', bn: 'লিংক শেয়ার', ja: 'リンクを共有' },
   shareDone: { en: 'Link copied', bn: 'লিংক কপি হয়েছে', ja: 'リンクをコピーしました' },
   docs: { en: 'Documents', bn: 'প্রমাণপত্র', ja: '証明書' },
@@ -104,7 +116,8 @@ export default function CvPublicClient({ token }: { token: string }) {
   const [cv, setCv] = useState<PublicCv | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'gone'>('loading');
   const [contact, setContact] = useState<Contact>({});
-  const [standard, setStandard] = useState<StandardKey>('jp_b5');
+  const [destCode, setDestCode] = useState<string | null>(null);
+  const [paperKey, setPaperKey] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [qrSrc, setQrSrc] = useState<string | null>(null);
 
@@ -127,7 +140,13 @@ export default function CvPublicClient({ token }: { token: string }) {
     return () => { live = false; };
   }, [token]);
 
+  // The country whose format is shown now (first chosen country until the reader picks another).
+  const dests = cv?.destinations?.length ? cv.destinations : [FALLBACK_DEST];
+  const dest = dests.find(d => d.code === destCode) ?? dests[0];
+  const hidden = useMemo(() => new Set(dest.hidden), [dest]);
+
   // Every answer by key, so the layout can place each one where it belongs.
+  // Items the country's format leaves out are not placed at all.
   const byKey = useMemo(() => {
     const map: Record<string, string> = {};
     // Dropdown answers are stored as "English / বাংলা"; show the half that matches the language.
@@ -136,9 +155,9 @@ export default function CvPublicClient({ token }: { token: string }) {
       const parts = v.split(' / ');
       return parts.length === 2 ? (lang === 'bn' ? parts[1] : parts[0]) : v;
     };
-    cv?.sections.forEach(s => s.items.forEach(i => { map[i.key] = bilingual.includes(i.key) ? half(i.value) : i.value; }));
+    cv?.sections.forEach(s => s.items.forEach(i => { if (!hidden.has(i.key)) map[i.key] = bilingual.includes(i.key) ? half(i.value) : i.value; }));
     return map;
-  }, [cv, lang]);
+  }, [cv, lang, hidden]);
 
   // Which answers staff have checked (only the verifiable answers can be checked).
   const byChecked = useMemo(() => {
@@ -157,7 +176,10 @@ export default function CvPublicClient({ token }: { token: string }) {
     byKey.available_from ? `${T(C.availability)}: ${byKey.available_from}` : '',
   ].filter(Boolean) as string[];
 
-  const std = STANDARDS[standard];
+  const paper = PAPERS[paperKey ?? dest.paper] ?? PAPERS.a4;
+  const destName = tr(lang, dest.name);
+  const std = { label: `${destName} — ${paper.label}`, short: paper.short, css: paper.css, width: paper.width, photo: !hidden.has('photo') };
+  const chosenNames = cv?.destinations_chosen ? (cv.destinations ?? []).map(d => tr(lang, d.name)).join(', ') : '';
   const isSample = (cv?.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
   const wa = (contact.cv_whatsapp || contact.support_whatsapp || '').replace(/\D+/g, '');
   const cvUrl = typeof window !== 'undefined' ? window.location.href : '';
@@ -229,11 +251,16 @@ export default function CvPublicClient({ token }: { token: string }) {
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 bg-white border border-[#0f4c81]/30 rounded-xl px-3 py-1.5">
               <span className="text-xs font-semibold text-slate-500">{T(C.standard)}</span>
-              <select value={standard} onChange={e => setStandard(e.target.value as StandardKey)}
+              <select value={dest.code} onChange={e => { setDestCode(e.target.value); setPaperKey(null); }}
                 className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
-                {(Object.keys(STANDARDS) as StandardKey[]).map(k => (
-                  <option key={k} value={k}>{STANDARDS[k].label}</option>
-                ))}
+                {dests.map(d => <option key={d.code} value={d.code}>{tr(lang, d.name)}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
+              <span className="text-xs font-semibold text-slate-500">{T(C.paper)}</span>
+              <select value={paperKey ?? dest.paper} onChange={e => setPaperKey(e.target.value)}
+                className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
+                {Object.keys(PAPERS).map(k => <option key={k} value={k}>{PAPERS[k].label}</option>)}
               </select>
             </label>
             <button type="button" onClick={onShare}
@@ -290,7 +317,7 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     {!std.photo && (
                       <div className="text-center text-[10px] text-slate-500 font-semibold pb-2 border-b border-slate-200/90">
-                        US Standard Format (Photo &amp; Age omitted)
+                        {destName} {T(C.omitted)}
                       </div>
                     )}
 
@@ -336,7 +363,7 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     <div className="space-y-1.5 text-xs text-slate-600 pt-3 border-t border-slate-200/90">
                       {byKey.available_from && <p><span className="text-slate-500">{T(C.availability)}:</span> {byKey.available_from}</p>}
-                      {byKey.target_country && <p><span className="text-slate-500">{T(C.countryInterest)}:</span> {byKey.target_country}</p>}
+                      {chosenNames && <p><span className="text-slate-500">{T(C.countryInterest)}:</span> {chosenNames}</p>}
                       {byKey.licence_type && <p><span className="text-slate-500">{T(C.licence)}:</span> {byKey.licence_type}{tick('licence_type')}</p>}
                       {byKey.district && <p><span className="text-slate-500">{T(C.district)}:</span> {byKey.district}</p>}
                     </div>
@@ -359,7 +386,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                         {byKey.district && <span>{byKey.district}</span>}
                         {byKey.district && cv.ref && <span>•</span>}
                         {cv.ref && <span className="font-mono text-slate-700">{T(C.ref)}: {cv.ref}</span>}
-                        {std.photo && byKey.age && (
+                        {byKey.age && (
                           <>
                             <span>•</span>
                             <span>{T(C.age)}: {byKey.age}{tick('age')}</span>

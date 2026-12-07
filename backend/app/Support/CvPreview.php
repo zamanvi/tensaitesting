@@ -35,7 +35,9 @@ class CvPreview
                     $items[] = [
                         'key'   => $field->field_key,
                         'label' => $field->label,
-                        'value' => (string) $value,
+                        'value' => $field->field_key === 'cv_destinations'
+                            ? \App\Models\CvDestination::namesFor((string) $value)
+                            : (string) $value,
                         'type'  => $field->field_type,
                     ];
                 }
@@ -66,17 +68,28 @@ class CvPreview
     //   * "can visit the office" (internal) is left out
     public static function publicVersion(CvAccess $access): array
     {
-        $full = self::build($access);
+        $full    = self::build($access);
         $checked = \App\Models\CvItemCheck::where('cv_access_id', $access->id)->pluck('field_key')->all();
+
+        // The countries the person chose. An item is sent at all only if at least one of
+        // those countries shows it, so a photo or age that every chosen country hides
+        // never leaves the server.
+        $selected = \App\Models\CvDestination::selectedFor($access);
+        $dests    = $selected['list'];
+        $hiddenEverywhere = fn (string $key) => $dests->isNotEmpty()
+            && $dests->every(fn ($d) => $d->hides($key));
 
         $sections = [];
         foreach ($full['sections'] as $section) {
             $items = [];
             foreach ($section['items'] as $item) {
-                if ($item['key'] === 'can_visit_office') {
+                if (in_array($item['key'], ['can_visit_office', 'cv_destinations'], true)) {
                     continue;
                 }
                 if ($item['key'] === 'date_of_birth') {
+                    if ($hiddenEverywhere('age')) {
+                        continue;
+                    }
                     try {
                         $items[] = [
                             'key'     => 'age',
@@ -90,6 +103,9 @@ class CvPreview
                     }
                     continue;
                 }
+                if ($hiddenEverywhere($item['key'])) {
+                    continue;
+                }
                 $items[] = $item + ['checked' => in_array($item['key'], $checked, true)];
             }
             if ($items) {
@@ -98,12 +114,14 @@ class CvPreview
         }
 
         return [
-            'ref'      => $access->candidate?->code,
-            'name'     => self::shortName($full['name']),
-            'headline' => $full['headline'],
-            'summary'  => $full['summary'],
-            'photo'    => $access->user?->avatar_url,
-            'sections' => $sections,
+            'ref'                  => $access->candidate?->code,
+            'name'                 => self::shortName($full['name']),
+            'headline'             => $full['headline'],
+            'summary'              => $full['summary'],
+            'photo'                => $hiddenEverywhere('photo') ? null : $access->user?->avatar_url,
+            'destinations'         => $dests->map->toPublic()->values(),
+            'destinations_chosen'  => $selected['chosen'],
+            'sections'             => $sections,
         ];
     }
 
