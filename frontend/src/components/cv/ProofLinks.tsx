@@ -25,6 +25,15 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
     },
   });
 
+  const [editId, setEditId] = useState<number | null>(null);
+  const [eTitle, setETitle] = useState('');
+  const [eUrl, setEUrl] = useState('');
+  const edit = useMutation({
+    mutationFn: (id: number) => api.patch(`/student/cv/proofs/${id}`, { title: eTitle, url: eUrl }).then(r => r.data as CvState),
+    onSuccess: (data) => { setErr(''); setEditId(null); qc.setQueryData(['student-cv'], data); },
+    onError: () => setErr(t('Could not save the link. Check the title and link.', 'リンクを保存できませんでした。', 'লিংক সেভ করা যায়নি। শিরোনাম ও লিংক দেখুন।')),
+  });
+
   const remove = useMutation({
     mutationFn: (id: number) => api.delete(`/student/cv/proofs/${id}`).then(r => r.data as CvState),
     onSuccess: (data) => qc.setQueryData(['student-cv'], data),
@@ -47,7 +56,17 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
 
       {proofs.length > 0 && (
         <ul className="space-y-2">
-          {proofs.map(p => (
+          {proofs.map(p => editId === p.id ? (
+            <li key={p.id} className="rounded-xl border border-slate-300 px-3 py-3 text-sm space-y-2">
+              <input className={input} value={eTitle} onChange={e => setETitle(e.target.value)} maxLength={160} />
+              <input className={input} value={eUrl} onChange={e => setEUrl(e.target.value)} type="url" />
+              <p className="text-[11px] text-slate-500">{t('If you change a link, staff must check it again.', 'リンクを変更すると、スタッフの再確認が必要です。', 'লিংক বদলালে স্টাফকে আবার যাচাই করতে হবে।')}</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => edit.mutate(p.id)} disabled={edit.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">{t('Save', '保存', 'সেভ')}</button>
+                <button type="button" onClick={() => setEditId(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">{t('Cancel', 'キャンセル', 'বাতিল')}</button>
+              </div>
+            </li>
+          ) : (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
               <div className="min-w-0">
                 <p className="font-medium text-slate-900 truncate">{p.title}</p>
@@ -55,8 +74,12 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
               </div>
               <div className="flex items-center gap-2">
                 <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${p.checked_at ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                  {p.checked_at ? t('Checked', '確認済み', 'যাচাইকৃত') : t('Waiting for check', '確認待ち', 'যাচাই বাকি')}
+                  {p.checked_at ? t('Checked', '確認済み', 'যাচাইকৃত') : t('Not checked yet', '未確認', 'এখনো যাচাই হয়নি')}
                 </span>
+                <button type="button" onClick={() => { setEditId(p.id); setETitle(p.title); setEUrl(p.url); }}
+                  className="text-xs text-sky-700 hover:underline">
+                  {t('Edit', '編集', 'সম্পাদনা')}
+                </button>
                 <button type="button" onClick={() => remove.mutate(p.id)} disabled={remove.isPending}
                   className="text-xs text-rose-700 hover:underline disabled:opacity-50">
                   {t('Remove', '削除', 'মুছুন')}

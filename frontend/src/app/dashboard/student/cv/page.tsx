@@ -8,6 +8,8 @@ import { useMemo, useState, type ChangeEvent } from 'react';
 import { pickLang, type CvLang, type CvQuestion, type CvState } from '@/components/cv/cvTypes';
 import ProofLinks from '@/components/cv/ProofLinks';
 import PhotoUpload from '@/components/cv/PhotoUpload';
+import ImproveBox from '@/components/cv/ImproveBox';
+import { User, Briefcase, GraduationCap, Clock, CheckCircle2, Circle } from 'lucide-react';
 
 // My CV: one form, grouped into sections. The person fills it in themselves;
 // staff control only visibility (hold, share link) and approval. Each field is
@@ -83,6 +85,45 @@ export default function StudentCVPage() {
   const onHold = !!cv?.paused;
   const holdText = cv?.hold_notice ? (l === 'bn' ? cv.hold_notice.bn : cv.hold_notice.en) : '';
 
+  // Small icon and one-line purpose for each section, matched by words in its name.
+  const sectionMeta = (name: string) => {
+    const n = name.toLowerCase();
+    if (n.includes('about')) return { Icon: User, hint: t('Basic details employers see first.', '雇用主が最初に見る基本情報です。', 'নিয়োগকর্তা প্রথমে যা দেখেন।') };
+    if (n.includes('work')) return { Icon: Briefcase, hint: t('Your trade, experience and skills.', '職種・経験・スキル。', 'আপনার কাজ, অভিজ্ঞতা ও দক্ষতা।') };
+    if (n.includes('education')) return { Icon: GraduationCap, hint: t('Studies, training and licences.', '学歴・研修・資格。', 'পড়াশোনা, প্রশিক্ষণ ও লাইসেন্স।') };
+    if (n.includes('availab')) return { Icon: Clock, hint: t('When you can start.', '開始可能時期。', 'কবে থেকে শুরু করতে পারবেন।') };
+    return { Icon: User, hint: '' };
+  };
+
+  // One-click suggestions under a few free-text boxes. Clicking adds the item to what is typed.
+  const quickPills: Record<string, string[]> = {
+    languages: ['Bangla', 'English', 'Japanese JLPT N5', 'Japanese JLPT N4', 'Japanese JLPT N3', 'JFT-Basic A2'],
+    skills: ['Welding', 'CNC operation', 'Forklift', 'Caregiving', 'Electrical wiring', 'Driving', 'Cooking'],
+  };
+  const addPill = (key: string, value: string) => {
+    const current = (key in drafts ? drafts[key] : (questions.find(q => q.key === key)?.value ?? '')).trim();
+    if (current.toLowerCase().split(/[,\n]+/).map(x => x.trim()).includes(value.toLowerCase())) return;
+    const next = current ? `${current}, ${value}` : value;
+    setDrafts(d => ({ ...d, [key]: next }));
+    save.mutate({ field_key: key, value: next });
+  };
+
+  // "Save CV": saves every box that was changed and not yet saved (boxes also save when left).
+  const [savedAt, setSavedAt] = useState(false);
+  const saveAll = async () => {
+    setSavedAt(false);
+    for (const q of questions) {
+      if (!(q.key in drafts)) continue;
+      const v = drafts[q.key].trim();
+      if (v === (q.value ?? '').trim()) continue;
+      try { await save.mutateAsync({ field_key: q.key, value: v }); } catch { return; }
+    }
+    setSavedAt(true);
+    setTimeout(() => setSavedAt(false), 3000);
+  };
+
+  const progress = Math.max(0, Math.min(100, cv?.application?.progress ?? 0));
+
   if (!isStudent) {
     return (
       <StudentLayout title={t('My CV', '私の履歴書', 'আমার সিভি')}>
@@ -93,7 +134,8 @@ export default function StudentCVPage() {
 
   return (
     <StudentLayout title={t('My CV', '私の履歴書', 'আমার সিভি')}>
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+      <div className="min-w-0 space-y-6">
         {cv?.enabled && <PhotoUpload />}
         {cv?.enabled && <ProofLinks proofs={cv.proofs ?? []} />}
 
@@ -144,7 +186,15 @@ export default function StudentCVPage() {
 
         {sections.map(([name, qs]) => (
           <section key={name} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h2 className="text-base font-semibold text-slate-900">{pickLang(name, l)}</h2>
+            {(() => { const m = sectionMeta(pickLang(name, 'en')); return (
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"><m.Icon size={18} /></span>
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">{pickLang(name, l)}</h2>
+                  {m.hint && <p className="text-xs text-slate-500">{m.hint}</p>}
+                </div>
+              </div>
+            ); })()}
             <div className="grid gap-4 sm:grid-cols-2">
               {qs.map(q => {
                 const label = pickLang(q.label, l) + (q.required ? ' *' : '');
@@ -177,6 +227,20 @@ export default function StudentCVPage() {
                     ) : (
                       <input {...common} type={q.type === 'tel' ? 'tel' : q.type} placeholder={q.placeholder ?? ''} />
                     )}
+                    {cv?.assistant?.improve_available && ['work_summary', 'skills', 'training'].includes(q.key) && (
+                      <ImproveBox fieldKey={q.key} text={valueOf(q)} disabled={onHold}
+                        onApply={v => { setDrafts(d => ({ ...d, [q.key]: v })); save.mutate({ field_key: q.key, value: v }); }} />
+                    )}
+                    {quickPills[q.key] && !onHold && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {quickPills[q.key].map(pill => (
+                          <button key={pill} type="button" onClick={() => addPill(q.key, pill)}
+                            className="px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-700">
+                            + {pill}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -194,7 +258,17 @@ export default function StudentCVPage() {
         )}
 
         {cv?.visibility?.approved && !onHold && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+          <section className={`rounded-xl border p-5 space-y-3 ${cv.visibility.public ? 'border-emerald-300 bg-emerald-50' : 'border-slate-300 bg-white'}`}>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                {cv.visibility.public ? t('Your CV is public', '履歴書は公開中です', 'আপনার CV পাবলিক আছে') : t('Your CV is private', '履歴書は非公開です', 'আপনার CV প্রাইভেট আছে')}
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {t('Public shows your photo, shortened name, trade, country, languages, skills, experience and checked items. Phone, e-mail and address are never shown. When an employer picks you, Tensai contacts you and checks your original documents at our Dhaka or Pabna office.',
+                   '公開すると、写真・短縮した名前・職種・国・言語・スキル・経験・確認済み項目が表示されます。電話・メール・住所は表示されません。雇用主が選んだ場合、Tensaiが連絡し、ダッカまたはパブナの事務所で原本を確認します。',
+                   'পাবলিক করলে আপনার ছবি, সংক্ষিপ্ত নাম, কাজ, দেশ, ভাষা, দক্ষতা, অভিজ্ঞতা ও যাচাইকৃত তথ্য দেখা যাবে। ফোন, ইমেইল ও ঠিকানা কখনো দেখানো হবে না। নিয়োগকর্তা আপনাকে বেছে নিলে Tensai যোগাযোগ করবে এবং ঢাকা বা পাবনা অফিসে আপনার মূল কাগজ যাচাই করবে।')}
+              </p>
+            </div>
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="checkbox"
@@ -209,6 +283,18 @@ export default function StudentCVPage() {
             </label>
             {visErr && <p className="text-sm text-rose-700">{visErr}</p>}
           </section>
+        )}
+
+        {cv?.enabled && !onHold && (
+          <div className="sticky bottom-3 z-10 rounded-xl border border-slate-200 bg-white/95 backdrop-blur p-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+            <p className="text-xs text-slate-600">{savedAt
+              ? t('Saved. Your CV is up to date.', '保存しました。', 'সেভ হয়েছে। আপনার CV হালনাগাদ আছে।')
+              : t('Your answers also save when you leave a box.', '入力欄を離れると自動保存されます。', 'ঘর ছাড়লেও উত্তর নিজে থেকে সেভ হয়।')}</p>
+            <button type="button" onClick={saveAll} disabled={save.isPending}
+              className="min-h-[44px] px-6 rounded-md bg-slate-900 text-white text-sm font-semibold disabled:opacity-50">
+              {save.isPending ? t('Saving…', '保存中…', 'সেভ হচ্ছে…') : t('Save CV', '履歴書を保存', 'CV সেভ করুন')}
+            </button>
+          </div>
         )}
 
         {stage === 'filling' && cv?.enabled && (
@@ -233,6 +319,34 @@ export default function StudentCVPage() {
             </button>
           </section>
         )}
+      </div>
+
+      <aside className="lg:sticky lg:top-6 space-y-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">{t('CV progress', '作成状況', 'CV কতটা পূর্ণ')}</h2>
+            <span className="text-sm font-bold text-slate-900">{progress}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-emerald-600 transition-all" style={{ width: `${progress}%` }} /></div>
+          {requiredMissing > 0 ? (
+            <p className="text-xs text-amber-800">{t(`${requiredMissing} required field(s) left.`, `必須項目があと ${requiredMissing} 件です。`, `আরও ${requiredMissing}টি বাধ্যতামূলক ঘর বাকি।`)}</p>
+          ) : (
+            <p className="text-xs text-emerald-800 flex items-center gap-1"><CheckCircle2 size={14} /> {t('All required fields are filled.', '必須項目はすべて入力済みです。', 'সব বাধ্যতামূলক ঘর পূরণ হয়েছে।')}</p>
+          )}
+          <p className="text-xs text-slate-500 flex items-center gap-1">
+            {save.isPending ? t('Saving…', '保存中…', 'সেভ হচ্ছে…') : <><Circle size={8} className="fill-emerald-500 text-emerald-500" /> {t('Saved automatically when you leave a box.', '入力欄を離れると自動保存されます。', 'ঘর ছাড়লেই নিজে থেকে সেভ হয়।')}</>}
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+          <h2 className="text-sm font-semibold text-slate-900">{t('Tips for a strong CV', '良い履歴書のコツ', 'ভালো CV-র টিপস')}</h2>
+          <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li>{t('Write the language level (for example JLPT N4) and how many years you worked.', '言語レベル（例：JLPT N4）と勤務年数を書きましょう。', 'ভাষার লেভেল (যেমন JLPT N4) ও কত বছর কাজ করেছেন তা লিখুন।')}</li>
+            <li>{t('Add a proof link for each certificate. Checked items are shown with a tick.', '証明書ごとに確認用リンクを追加しましょう。確認済みはチェックマーク付きで表示されます。', 'প্রতিটি সার্টিফিকেটের জন্য প্রমাণের লিংক দিন। যাচাই হলে টিক চিহ্ন দেখাবে।')}</li>
+            <li>{t('If you edit a checked answer, it goes back to unchecked until staff check it again.', '確認済みの回答を編集すると、スタッフが再確認するまで未確認に戻ります。', 'যাচাই হওয়া উত্তর বদলালে আবার যাচাই না হওয়া পর্যন্ত তা অযাচাইকৃত থাকবে।')}</li>
+          </ul>
+        </section>
+      </aside>
       </div>
     </StudentLayout>
   );

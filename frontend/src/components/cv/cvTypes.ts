@@ -42,7 +42,7 @@ export interface CvState {
   application: { id: number; application_code: string; progress: number; status: string } | null;
   interview: CvInterviewState | null;
   preview: CvPreviewData | null;
-  assistant: { used: number; limit: number; remaining: number; summary_available: boolean } | null;
+  assistant: { used: number; limit: number; remaining: number; summary_available: boolean; improve_available?: boolean } | null;
   // Proof links the person keeps in their own drive. checked_at is set when staff have checked the link.
   proofs?: { id: number; title: string; url: string; checked_at: string | null }[];
   // Shown when staff have put the CV on hold (text from CV Settings).

@@ -124,6 +124,73 @@ class StudentCvController extends Controller
         return response()->json($this->payload($this->accessFor($request)));
     }
 
+    // PATCH /api/student/cv/proofs/{id}  { title, url }
+    // Editing a link sends it back to "not checked": staff must open the new link again.
+    public function updateProof(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:160',
+            'url'   => 'required|url:http,https|max:500',
+        ]);
+
+        $access = $this->accessFor($request);
+        if (! $access || ! $access->isActive()) {
+            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
+        }
+
+        $proof = $access->proofs()->whereKey($id)->first();
+        if (! $proof) {
+            return response()->json(['message' => 'Link not found.'], 404);
+        }
+
+        $changed = $proof->title !== $data['title'] || $proof->url !== $data['url'];
+        $proof->fill($data);
+        if ($changed) {
+            $proof->checked_at = null;
+            $proof->checked_by_user_id = null;
+        }
+        $proof->save();
+
+        return response()->json($this->payload($this->accessFor($request)));
+    }
+
+    // POST /api/student/cv/improve  { field_key, text }
+    // A suggestion only: nothing is saved until the person applies it. Limited per person
+    // per day so the AI cost stays small.
+    public function improve(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'field_key' => 'required|string|in:' . implode(',', array_keys(CvSummarizer::IMPROVABLE)),
+            'text'      => 'required|string|max:2000',
+        ]);
+
+        $access = $this->accessFor($request);
+        if (! $access || ! $access->isActive()) {
+            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
+        }
+        if (! CvSummarizer::configured()) {
+            return response()->json(['message' => 'AI suggestions are not available right now.'], 503);
+        }
+
+        $userId = $request->user()->id;
+        $usedToday = \App\Models\AiUsageLog::where('feature', CvSummarizer::FEATURE_IMPROVE)
+            ->where('user_id', $userId)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+        if ($usedToday >= 10) {
+            return response()->json(['message' => 'You have used today\'s 10 suggestions. Please try again tomorrow.'], 429);
+        }
+
+        $context = CvSummarizer::facts($access->application?->form_data ?? []);
+        $suggestion = CvSummarizer::improve($data['field_key'], $data['text'], $context, $userId);
+
+        if ($suggestion === null) {
+            return response()->json(['message' => 'No safe suggestion this time. Your text is fine as it is, or try again.'], 422);
+        }
+
+        return response()->json(['suggestion' => $suggestion, 'remaining' => 10 - $usedToday - 1]);
+    }
+
     // DELETE /api/student/cv/proofs/{id}
     public function removeProof(Request $request, int $id): JsonResponse
     {
@@ -187,6 +254,7 @@ class StudentCvController extends Controller
                 'limit'     => $access->ai_messages_limit,
                 'remaining' => max(0, $access->ai_messages_limit - $access->ai_messages_used),
                 'summary_available' => CvSummarizer::configured(),
+                'improve_available' => CvSummarizer::configured(),
             ] : null,
         ];
     }

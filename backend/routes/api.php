@@ -137,7 +137,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/cv/submit',       [StudentCvController::class, 'submit'])->middleware('throttle:20,1,cv-submit');
         Route::post('/cv/visibility',   [StudentCvController::class, 'visibility'])->middleware('throttle:30,1,cv-visibility');
         Route::post('/cv/proofs',       [StudentCvController::class, 'addProof'])->middleware('throttle:30,1,cv-proof');
+        Route::patch('/cv/proofs/{id}',  [StudentCvController::class, 'updateProof'])->middleware('throttle:30,1,cv-proof');
         Route::delete('/cv/proofs/{id}', [StudentCvController::class, 'removeProof'])->middleware('throttle:30,1,cv-proof');
+        Route::post('/cv/improve',       [StudentCvController::class, 'improve'])->middleware('throttle:12,1,cv-improve');
         Route::post('/help-request', [HelpRequestController::class, 'store']);
         Route::get('/help-requests', [HelpRequestController::class, 'myRequests']);
         Route::get('/leads',        [LeadController::class, 'myLeads']);
