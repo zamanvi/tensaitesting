@@ -100,10 +100,6 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/auth/reset-password',       [AuthController::class, 'resetPassword']);
 });
 
-// Skilled Worker Mobility chat (public): saves the visitor's answers + phone as a
-// draft candidate for staff. Rate limit "mobility-chat" (5/min per IP); the
-// controller also caps new rows per hour from the table itself.
-
 // Authenticated
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
