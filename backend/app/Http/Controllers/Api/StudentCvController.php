@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CvAccess;
+use App\Models\Setting;
 use App\Support\CvInterview;
 use App\Support\CvPreview;
 use App\Support\CvSummarizer;
@@ -128,6 +129,11 @@ class StudentCvController extends Controller
                 'en' => \App\Models\Setting::get('cv_hold_notice_en', ''),
                 'bn' => \App\Models\Setting::get('cv_hold_notice_bn', ''),
             ] : null,
+            // Guidance staff keep in CV Settings, shown to the candidate while filling in.
+            'guidance'    => [
+                'country_formats'    => Setting::get('cv_rule_country_formats', ''),
+                'document_checklist' => Setting::get('cv_rule_document_checklist', ''),
+            ],
             'stage'       => $access !== null ? $access->stage() : null,
             'application' => $enabled && $access->application ? [
                 'id'               => $access->application->id,

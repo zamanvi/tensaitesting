@@ -37,6 +37,7 @@ export interface CvState {
   enabled: boolean;
   paused: boolean;
   stage: 'filling' | 'review' | 'sent' | null;
+  guidance?: { country_formats: string; document_checklist: string } | null;
   missing: string[];
   application: { id: number; application_code: string; progress: number; status: string } | null;
   interview: CvInterviewState | null;

@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\MobilityCvResource\Pages;
 use App\Models\CvAccess;
+use App\Models\Setting;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use Illuminate\Database\Eloquent\Builder;
 
 // "Mobility CVs": the review queue and the list behind the public Skilled Worker
@@ -201,6 +203,8 @@ class MobilityCvResource extends Resource
                     ->label('View CV')
                     ->icon('heroicon-o-eye')
                     ->modalHeading('CV preview')
+                    ->modalDescription(fn () => new HtmlString('<strong>Verification steps:</strong><br>'
+                        . nl2br(e(Setting::get('cv_rule_verification_steps', '')))))
                     ->modalContent(fn (CvAccess $record) => view('filament.cv-preview', [
                         'preview' => \App\Support\CvPreview::build($record->load(['application', 'candidate'])),
                     ]))

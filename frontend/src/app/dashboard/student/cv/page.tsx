@@ -99,6 +99,24 @@ export default function StudentCVPage() {
           </div>
         )}
 
+        {cv?.guidance && (cv.guidance.country_formats || cv.guidance.document_checklist) && (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900">{t('Guidance from Tensai', 'Tensaiからのご案内', 'Tensai-এর নির্দেশনা')}</h3>
+            {cv.guidance.country_formats && (
+              <div>
+                <p className="text-xs font-medium text-slate-500">{t('Country formats', '国別の形式', 'দেশভিত্তিক ফরম্যাট')}</p>
+                <p className="text-sm text-slate-700 whitespace-pre-line">{cv.guidance.country_formats}</p>
+              </div>
+            )}
+            {cv.guidance.document_checklist && (
+              <div>
+                <p className="text-xs font-medium text-slate-500">{t('Documents to prepare', '準備する書類', 'প্রস্তুত রাখার কাগজপত্র')}</p>
+                <p className="text-sm text-slate-700 whitespace-pre-line">{cv.guidance.document_checklist}</p>
+              </div>
+            )}
+          </section>
+        )}
+
         <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-slate-900">
@@ -106,7 +124,7 @@ export default function StudentCVPage() {
                 ? t('Checked by our team', 'チームが確認済み', 'আমাদের টিম যাচাই করেছে')
                 : inReview
                   ? t('Waiting for our team to check', 'チームの確認待ち', 'আমাদের টিমের যাচাইয়ের অপেক্ষায়')
-                  : t('Your CV is being built', '履歴書を作成中', 'আপনার সিভি তৈরি হচ্ছে')}
+                  : t('Draft: being built', '下書き：作成中', 'খসড়া: তৈরি হচ্ছে')}
             </p>
             <p className="text-xs text-slate-500">
               {t('Your contact details stay private. Staff check the CV before it is shown anywhere.',
