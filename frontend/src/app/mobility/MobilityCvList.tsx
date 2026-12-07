@@ -8,6 +8,10 @@ import { useEffect, useMemo, useState } from 'react';
 // Public list of shared CVs (GET /public/mobility). Each card links to the public
 // CV page (/cv/{token}). The API sends only the short name, reference, headline,
 // job, country, languages and verification status; never phone, e-mail or address.
+// Records whose reference starts with SAMPLE_REF_PREFIX are placeholder data for layout
+// checks; they are removed from admin before go-live.
+
+const SAMPLE_REF_PREFIX = 'SMP';
 
 type Item = {
   token: string;
@@ -22,48 +26,58 @@ type Item = {
 
 const COPY = {
   en: {
-    title: 'Skilled worker profiles',
-    sub: 'Profiles that the person has chosen to share and Tensai has checked.',
-    empty: 'No profiles are shown yet.',
-    noMatch: 'No profiles match these filters.',
-    loading: 'Loading profiles…',
-    error: 'Profiles could not be loaded. Please try again later.',
+    title: 'Shared CVs',
+    sub: 'Only CVs the candidate made public, that Tensai has approved and that have no hold appear here.',
+    empty: 'No CVs are shown yet.',
+    noMatch: 'No CVs match these filters.',
+    loading: 'Loading CVs…',
+    error: 'CVs could not be loaded. Please try again later.',
     cta: 'Create your CV',
-    ctaHelp: 'Make your account and build your CV. Your contact details stay private.',
-    open: 'View CV',
+    ctaHelp: 'Create an account and build your CV. Your contact details stay private.',
+    open: 'Open CV',
     ref: 'Ref',
-    job: 'Job',
+    job: 'Trade',
     country: 'Country',
     languages: 'Languages',
     all: 'All',
-    search: 'Search job',
+    allTrades: 'All trades',
+    allCountries: 'All countries',
+    search: 'Search by trade, skill or ref',
     selfReported: 'Self-reported',
+    sample: 'Sample',
+    district: 'Location',
+    disclaimer: 'Tensai is a consultancy and technology platform. We do not guarantee jobs or visas. Processing is handled by licensed partner agencies.',
   },
   bn: {
-    title: 'দক্ষ কর্মীদের প্রোফাইল',
-    sub: 'যাঁরা নিজে শেয়ার করতে রাজি হয়েছেন এবং Tensai যাচাই করেছে, শুধু সেই প্রোফাইল।',
-    empty: 'এখনো কোনো প্রোফাইল দেখানো হচ্ছে না।',
-    noMatch: 'এই ফিল্টারে কোনো প্রোফাইল মিলছে না।',
-    loading: 'প্রোফাইল লোড হচ্ছে…',
-    error: 'প্রোফাইল লোড করা যায়নি। পরে আবার চেষ্টা করুন।',
+    title: 'শেয়ার করা CV',
+    sub: 'যে CV প্রার্থী নিজে পাবলিক করেছেন, Tensai অনুমোদন দিয়েছে এবং যেখানে হোল্ড নেই, শুধু সেগুলো এখানে দেখাবে।',
+    empty: 'এখনো কোনো CV দেখানো হচ্ছে না।',
+    noMatch: 'এই ফিল্টারে কোনো CV মিলছে না।',
+    loading: 'CV লোড হচ্ছে…',
+    error: 'CV লোড করা যায়নি। পরে আবার চেষ্টা করুন।',
     cta: 'আপনার CV তৈরি করুন',
-    ctaHelp: 'অ্যাকাউন্ট খুলুন ও CV তৈরি করুন। আপনার যোগাযোগের তথ্য গোপন থাকবে।',
-    open: 'CV দেখুন',
+    ctaHelp: 'অ্যাকাউন্ট খুলে CV তৈরি করুন। আপনার যোগাযোগের তথ্য গোপন থাকবে।',
+    open: 'CV খুলুন',
     ref: 'রেফারেন্স',
-    job: 'কাজ',
+    job: 'ট্রেড',
     country: 'দেশ',
     languages: 'ভাষা',
     all: 'সব',
-    search: 'কাজ খুঁজুন',
+    allTrades: 'সব ট্রেড',
+    allCountries: 'সব দেশ',
+    search: 'ট্রেড, স্কিল বা রেফারেন্স দিয়ে খুঁজুন',
     selfReported: 'নিজে জানিয়েছেন',
+    sample: 'নমুনা',
+    district: 'অবস্থান',
+    disclaimer: 'Tensai একটি পরামর্শদাতা ও প্রযুক্তি প্ল্যাটফর্ম। চাকরি বা ভিসার নিশ্চয়তা দিই না। প্রসেসিং লাইসেন্সপ্রাপ্ত পার্টনার এজেন্সির মাধ্যমে হয়।',
   },
   ja: {
-    title: '特定技能人材のプロフィール',
-    sub: '本人が共有を許可し、Tensaiが確認したプロフィールのみ表示します。',
-    empty: 'まだ表示できるプロフィールはありません。',
-    noMatch: 'この条件に一致するプロフィールはありません。',
+    title: '共有された履歴書',
+    sub: '本人が公開を選び、Tensaiが承認し、保留でないものだけを表示します。',
+    empty: 'まだ表示できる履歴書はありません。',
+    noMatch: 'この条件に一致する履歴書はありません。',
     loading: '読み込み中…',
-    error: 'プロフィールを読み込めませんでした。後でもう一度お試しください。',
+    error: '履歴書を読み込めませんでした。後でもう一度お試しください。',
     cta: '履歴書を作成する',
     ctaHelp: 'アカウントを作成して履歴書を作成できます。連絡先は非公開です。',
     open: '履歴書を見る',
@@ -72,8 +86,13 @@ const COPY = {
     country: '国',
     languages: '言語',
     all: 'すべて',
-    search: '職種で検索',
+    allTrades: 'すべての職種',
+    allCountries: 'すべての国',
+    search: '職種・スキル・参照番号で検索',
     selfReported: '本人申告',
+    sample: 'サンプル',
+    district: '所在地',
+    disclaimer: 'Tensaiは相談・技術プラットフォームです。就職やビザを保証しません。手続きは認可を受けた提携機関が行います。',
   },
 } as const;
 
@@ -88,8 +107,9 @@ export default function MobilityCvList() {
 
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [trade, setTrade] = useState('');
   const [country, setCountry] = useState('');
-  const [jobQuery, setJobQuery] = useState('');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -100,6 +120,12 @@ export default function MobilityCvList() {
     return () => { alive = false; };
   }, []);
 
+  const trades = useMemo(() => {
+    const set = new Set<string>();
+    (items ?? []).forEach(i => { if (i.job) set.add(i.job); });
+    return Array.from(set).sort();
+  }, [items]);
+
   const countries = useMemo(() => {
     const set = new Set<string>();
     (items ?? []).forEach(i => { if (i.country) set.add(i.country); });
@@ -107,93 +133,109 @@ export default function MobilityCvList() {
   }, [items]);
 
   const shown = useMemo(() => {
-    const q = jobQuery.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     return (items ?? []).filter(i =>
+      (!trade || i.job === trade) &&
       (!country || i.country === country) &&
-      (!q || (i.job ?? '').toLowerCase().includes(q))
+      (!q || [i.name, i.ref, i.job, i.headline].some(v => (v ?? '').toLowerCase().includes(q)))
     );
-  }, [items, country, jobQuery]);
+  }, [items, trade, country, query]);
+
+  const selectCls = 'min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm';
 
   return (
-    <section className="max-w-5xl mx-auto px-4 py-10 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <section className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold text-slate-900">{t.title}</h2>
-          <p className="text-sm text-slate-600 mt-1">{t.sub}</p>
+          <p className="text-sm text-slate-600 mt-1 max-w-xl">{t.sub}</p>
         </div>
         <div className="flex flex-col items-start sm:items-end gap-1">
           <Link
             href={ctaHref}
-            className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800"
+            className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800"
           >
             {t.cta}
           </Link>
-          <p className="text-xs text-slate-500">{t.ctaHelp}</p>
+          <p className="text-xs text-slate-500 sm:text-right max-w-xs">{t.ctaHelp}</p>
         </div>
       </div>
 
       {items !== null && items.length > 0 && (
-        <div className="flex flex-col sm:flex-row gap-3">
-          <label className="text-sm flex flex-col gap-1">
-            <span className="text-slate-600">{t.country}</span>
-            <select
-              value={country}
-              onChange={e => setCountry(e.target.value)}
-              className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-sm"
-            >
-              <option value="">{t.all}</option>
-              {countries.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </label>
-          <label className="text-sm flex flex-col gap-1 flex-1">
-            <span className="text-slate-600">{t.job}</span>
-            <input
-              type="search"
-              value={jobQuery}
-              onChange={e => setJobQuery(e.target.value)}
-              placeholder={t.search}
-              className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-sm"
-            />
-          </label>
+        <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+          <input
+            type="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={t.search}
+            aria-label={t.search}
+            className={`${selectCls} w-full`}
+          />
+          <select value={trade} onChange={e => setTrade(e.target.value)} aria-label={t.job} className={selectCls}>
+            <option value="">{t.allTrades}</option>
+            {trades.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+          <select value={country} onChange={e => setCountry(e.target.value)} aria-label={t.country} className={selectCls}>
+            <option value="">{t.allCountries}</option>
+            {countries.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
         </div>
       )}
 
       {items === null && !failed && <p className="text-sm text-slate-500">{t.loading}</p>}
       {failed && <p className="text-sm text-rose-700">{t.error}</p>}
-      {items !== null && !failed && items.length === 0 && (
-        <p className="text-sm text-slate-500">{t.empty}</p>
-      )}
-      {items !== null && items.length > 0 && shown.length === 0 && (
-        <p className="text-sm text-slate-500">{t.noMatch}</p>
-      )}
+      {items !== null && !failed && items.length === 0 && <p className="text-sm text-slate-500">{t.empty}</p>}
+      {items !== null && items.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500">{t.noMatch}</p>}
 
       {shown.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {shown.map(item => (
-            <li key={item.token} className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="font-semibold text-slate-900">{item.name ?? '—'}</p>
-                {item.ref && <p className="text-xs text-slate-500">{t.ref}: {item.ref}</p>}
-              </div>
-              {item.headline && <p className="text-sm text-slate-700">{item.headline}</p>}
-              <dl className="text-xs text-slate-600 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                {item.job && (<><dt className="text-slate-500">{t.job}</dt><dd>{item.job}</dd></>)}
-                {item.country && (<><dt className="text-slate-500">{t.country}</dt><dd>{item.country}</dd></>)}
-                {item.languages && (<><dt className="text-slate-500">{t.languages}</dt><dd>{item.languages}</dd></>)}
-              </dl>
-              {item.verification === 'self_reported' && (
-                <span className="self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t.selfReported}</span>
-              )}
-              <Link
-                href={`/cv/${encodeURIComponent(item.token)}`}
-                className="self-start text-sm font-medium text-emerald-700 hover:underline min-h-[44px] inline-flex items-center"
-              >
-                {t.open} →
-              </Link>
-            </li>
-          ))}
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map(item => {
+            const isSample = (item.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
+            const displayName = item.name ?? '—';
+            const initials = displayName.split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
+            return (
+              <li key={item.token} className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <div aria-hidden="true" className="h-14 w-12 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-500">
+                    {initials || '—'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{displayName}</p>
+                    {item.ref && <p className="text-xs text-slate-500">{t.ref}: {item.ref}</p>}
+                  </div>
+                </div>
+
+                {item.headline && <p className="text-sm text-slate-700">{item.headline}</p>}
+
+                <dl className="text-xs text-slate-600 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  {item.job && (<><dt className="text-slate-500">{t.job}</dt><dd>{item.job}</dd></>)}
+                  {item.country && (<><dt className="text-slate-500">{t.country}</dt><dd>{item.country}</dd></>)}
+                  {item.languages && (<><dt className="text-slate-500">{t.languages}</dt><dd>{item.languages}</dd></>)}
+                </dl>
+
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Public</span>
+                  {item.verification === 'self_reported' && (
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">{t.selfReported}</span>
+                  )}
+                  {isSample && (
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs text-amber-800">{t.sample}</span>
+                  )}
+                </div>
+
+                <Link
+                  href={`/cv/${encodeURIComponent(item.token)}`}
+                  className="self-start text-sm font-medium text-emerald-700 hover:underline min-h-[44px] inline-flex items-center"
+                >
+                  {t.open} →
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
+
+      <p className="text-xs text-slate-500 leading-relaxed">{t.disclaimer}</p>
     </section>
   );
 }
