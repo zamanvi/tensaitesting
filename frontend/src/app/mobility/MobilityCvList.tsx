@@ -22,7 +22,8 @@ type Item = {
   job: string | null;
   country: string | null;
   languages: string | null;
-  verification: 'self_reported' | string;
+  photo?: string | null;
+  verification: 'self_reported' | 'checked' | string;
 };
 
 type Copy = { en: string; bn: string; ja: string };
@@ -80,6 +81,7 @@ const C = {
   },
   public: { en: 'Public', bn: 'পাবলিক', ja: '公開中' },
   checked: { en: 'Checked by Tensai', bn: 'Tensai যাচাই করেছে', ja: 'Tensaiが確認済み' },
+  partlyChecked: { en: 'Some items checked', bn: 'কিছু তথ্য যাচাইকৃত', ja: '一部確認済み' },
   selfReported: { en: 'Self-reported', bn: 'নিজে জানিয়েছেন', ja: '本人申告' },
   sample: { en: 'Sample', bn: 'নমুনা', ja: 'サンプル' },
   samplePhoto: { en: 'Sample photo', bn: 'নমুনা ছবি', ja: 'サンプル写真' },
@@ -257,8 +259,8 @@ export default function MobilityCvList() {
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div aria-hidden="true" className="w-20 h-24 rounded-xl border border-slate-200 shrink-0 bg-slate-100 flex items-center justify-center p-1 text-center text-[11px] text-slate-500">
-                      {isSample ? T(C.samplePhoto) : T(C.noPhoto)}
+                    <div aria-hidden="true" className="w-20 h-24 rounded-xl border border-slate-200 shrink-0 bg-slate-100 overflow-hidden flex items-center justify-center text-center text-[11px] text-slate-500">
+                      {item.photo ? <img src={item.photo} alt="" className="w-full h-full object-cover" /> : (isSample ? T(C.samplePhoto) : T(C.noPhoto))}
                     </div>
                     <div className="min-w-0">
                       {item.ref && <div className="text-[11px] font-bold text-slate-400 tracking-wide">{item.ref}</div>}
@@ -275,7 +277,7 @@ export default function MobilityCvList() {
                 </div>
 
                 <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">{item.verification === 'self_reported' ? T(C.selfReported) : ''}</span>
+                  <span className={`text-[11px] font-semibold ${item.verification === 'checked' ? 'text-emerald-700' : 'text-slate-500'}`}>{item.verification === 'checked' ? `✓ ${T(C.partlyChecked)}` : T(C.selfReported)}</span>
                   <span className="px-3 py-1.5 rounded-xl bg-[#0f4c81] group-hover:bg-[#0c3b64] text-white text-xs font-bold transition">
                     {T(C.viewCv)}
                   </span>
