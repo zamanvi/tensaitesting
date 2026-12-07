@@ -75,7 +75,9 @@ export default function StudentCVPage() {
   }, [questions, l]);
 
   const requiredMissing = (cv?.missing ?? []).length;
-  const sent = !!cv?.stage && cv.stage === 'sent';
+  const stage = cv?.stage ?? null;
+  const sent = stage === 'sent';
+  const inReview = stage === 'review';
   const onHold = !!cv?.paused;
   const holdText = cv?.hold_notice ? (l === 'bn' ? cv.hold_notice.bn : cv.hold_notice.en) : '';
 
@@ -100,7 +102,11 @@ export default function StudentCVPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-slate-900">
-              {sent ? t('Sent to our team', 'チームに送信済み', 'টিমে পাঠানো হয়েছে') : t('Your CV is being built', '履歴書を作成中', 'আপনার সিভি তৈরি হচ্ছে')}
+              {sent
+                ? t('Checked by our team', 'チームが確認済み', 'আমাদের টিম যাচাই করেছে')
+                : inReview
+                  ? t('Waiting for our team to check', 'チームの確認待ち', 'আমাদের টিমের যাচাইয়ের অপেক্ষায়')
+                  : t('Your CV is being built', '履歴書を作成中', 'আপনার সিভি তৈরি হচ্ছে')}
             </p>
             <p className="text-xs text-slate-500">
               {t('Your contact details stay private. Staff check the CV before it is shown anywhere.',
@@ -175,15 +181,15 @@ export default function StudentCVPage() {
                 onChange={e => setVisibility.mutate(e.target.checked)}
                 className="mt-1 min-h-[20px] min-w-[20px]"
               />
-              <span>{t('Show my CV on the Skilled Worker Mobility page (name shortened, no phone or e-mail)',
-                       'Skilled Worker Mobilityページに履歴書を表示する（名前は短縮、電話・メールは非表示）',
-                       'Skilled Worker Mobility পেজে আমার সিভি দেখান (নাম সংক্ষিপ্ত, ফোন বা ইমেইল নয়)')}</span>
+              <span>{t('Public: show my CV on the Skilled Worker Mobility page (name shortened, no phone or e-mail). Untick to make it Private.',
+                       'Public：Skilled Worker Mobilityページに履歴書を表示（名前は短縮、電話・メールは非表示）。外すとPrivateになります。',
+                       'Public: Skilled Worker Mobility পেজে আমার সিভি দেখান (নাম সংক্ষিপ্ত, ফোন বা ইমেইল নয়)। বন্ধ করলে Private হবে।')}</span>
             </label>
             {visErr && <p className="text-sm text-rose-700">{visErr}</p>}
           </section>
         )}
 
-        {!sent && cv?.enabled && (
+        {stage === 'filling' && cv?.enabled && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
             {requiredMissing > 0 && (
               <p className="text-sm text-amber-800">

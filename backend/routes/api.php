@@ -132,7 +132,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/cv',               [StudentCvController::class, 'show']);
         Route::post('/cv/answer',       [StudentCvController::class, 'answer'])->middleware('throttle:90,1,cv-answer');
-        Route::post('/cv/polish',       [StudentCvController::class, 'polish'])->middleware('throttle:10,1,cv-polish');
         Route::post('/cv/submit',       [StudentCvController::class, 'submit'])->middleware('throttle:20,1,cv-submit');
         Route::post('/cv/visibility',   [StudentCvController::class, 'visibility'])->middleware('throttle:30,1,cv-visibility');
         Route::post('/help-request', [HelpRequestController::class, 'store']);

@@ -39,15 +39,37 @@ class PublicMobilityController extends Controller
             ->map(function (CvAccess $access) {
                 $cv = CvPreview::publicVersion($access);
 
+                $data = $access->application?->form_data ?? [];
+
                 return [
-                    'token'    => $access->public_token,
-                    'ref'      => $cv['ref'] ?? null,
-                    'name'     => $cv['name'] ?? null,
-                    'headline' => $cv['headline'] ?? null,
+                    'token'        => $access->public_token,
+                    'ref'          => $cv['ref'] ?? null,
+                    'name'         => $cv['name'] ?? null,
+                    'headline'     => $cv['headline'] ?? null,
+                    'job'          => self::text($data['desired_job'] ?? null),
+                    'country'      => self::text($data['target_country'] ?? null),
+                    'languages'    => self::text($data['languages'] ?? null),
+                    // Nothing is checked against documents yet, so every CV says so.
+                    'verification' => 'self_reported',
                 ];
             })
             ->values();
 
         return response()->json(['items' => $items], 200, $headers);
+    }
+
+    // Plain text from a form answer (lists are joined). Capped so a long answer
+    // cannot bloat the public list.
+    private static function text(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $value = implode(', ', array_filter(array_map(
+                fn ($v) => is_scalar($v) ? trim((string) $v) : '',
+                $value
+            )));
+        }
+        $text = is_scalar($value) ? trim((string) $value) : '';
+
+        return $text !== '' ? mb_substr($text, 0, 200) : null;
     }
 }

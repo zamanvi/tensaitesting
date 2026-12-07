@@ -16,15 +16,12 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Defaults (fixed rules)"
-            description="These apply to every new profile. They are part of the system, not editable here.">
-            <ul class="list-disc pl-5 text-sm space-y-1">
-                <li>New profiles start as Draft.</li>
-                <li>Phone and e-mail are never shown on the public list or the public CV.</li>
-                <li>Public CV pages are not indexed by search engines.</li>
-                <li>A CV appears on /mobility only after staff approve it and the candidate chooses Public.</li>
-            </ul>
-        </x-filament::section>
+        @foreach ($fields as $key => $field)
+            <x-filament::section :heading="$field['label']" description="One item per line. Saved for staff and the CV process.">
+                <textarea wire:model="rules.{{ $key }}" rows="5" class="w-full rounded-lg border-gray-300 text-sm"></textarea>
+                @error('rules.' . $key) <p class="text-xs text-danger-600">{{ $message }}</p> @enderror
+            </x-filament::section>
+        @endforeach
 
         <div>
             <x-filament::button wire:click="save">Save CV settings</x-filament::button>

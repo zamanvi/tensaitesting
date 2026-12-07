@@ -11,12 +11,11 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-// "Mobility CVs": the list behind the public Skilled Worker Mobility page.
-// It shows approved CVs (sent_at is set) and lets staff hold or release them.
-// A CV is visible on /mobility only when the person has switched their link on,
-// has consented, My CV is active (not on hold) and staff approved it. The rule is
-// CvAccess::publicLinkIsLive(), so this list and the public page cannot disagree.
-// Holding a CV sets status = paused and records the reason in admin notes.
+// "Mobility CVs": the review queue and the list behind the public Skilled Worker
+// Mobility page. Staff see CVs that the student sent for review (waiting) and
+// approved CVs. Approving sets sent_at; the CV appears on /mobility only when the
+// person has also chosen Public, has consented, and staff have not placed a hold.
+// The rule is CvAccess::publicLinkIsLive(), so this list and the public page agree.
 class MobilityCvResource extends Resource
 {
     protected static ?string $model            = CvAccess::class;
@@ -36,6 +35,13 @@ class MobilityCvResource extends Resource
         'other'             => 'Other (note)',
     ];
 
+    // Country filter: label => words that may appear in the target_country answer.
+    public const COUNTRY_FILTERS = [
+        'japan' => ['label' => 'Japan', 'match' => ['Japan']],
+        'us'    => ['label' => 'US', 'match' => ['US', 'USA', 'United States']],
+        'eu'    => ['label' => 'EU', 'match' => ['EU', 'Europe']],
+    ];
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->hasRole(['super_admin', 'admin'])
@@ -50,7 +56,7 @@ class MobilityCvResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereNotNull('sent_at')
+            ->where(fn (Builder $q) => $q->whereNotNull('sent_at')->orWhereNotNull('cv_submitted_at'))
             ->with(['candidate', 'application']);
     }
 
@@ -62,9 +68,24 @@ class MobilityCvResource extends Resource
         return $value !== '' ? $value : ($fallback ?: null);
     }
 
-    // Public = would be shown on /mobility right now. On hold = staff paused it.
+    private static function log(CvAccess $record, string $line): void
+    {
+        $record->forceFill([
+            'admin_notes' => trim(($record->admin_notes ? $record->admin_notes . "\n" : '') . $line),
+        ])->save();
+    }
+
+    private static function stamp(): string
+    {
+        return now('Asia/Dhaka')->format('d M Y, h:i A');
+    }
+
+    // Waiting = sent for review, not approved yet. Otherwise what /mobility shows.
     private static function visibilityLabel(CvAccess $record): string
     {
+        if ($record->sent_at === null) {
+            return 'Waiting review';
+        }
         if ($record->status === 'paused') {
             return 'On hold';
         }
@@ -101,26 +122,46 @@ class MobilityCvResource extends Resource
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('visibility')
-                    ->label('Visibility')
+                    ->label('Status')
                     ->badge()
                     ->getStateUsing(fn (CvAccess $r) => static::visibilityLabel($r))
                     ->color(fn (string $state) => match ($state) {
-                        'Public'  => 'success',
-                        'On hold' => 'warning',
-                        default   => 'gray',
+                        'Public'         => 'success',
+                        'On hold'        => 'warning',
+                        'Waiting review' => 'info',
+                        default          => 'gray',
                     }),
+
+                Tables\Columns\TextColumn::make('cv_submitted_at')
+                    ->label('Sent for review')
+                    ->since()
+                    ->sortable()
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('sent_at')
                     ->label('Approved')
                     ->since()
+                    ->placeholder('Not yet')
                     ->tooltip(fn (CvAccess $r) => $r->sent_at?->setTimezone('Asia/Dhaka')->format('d M Y, h:i A') . ' (Dhaka)')
                     ->sortable(),
             ])
-            ->defaultSort('sent_at', 'desc')
+            ->defaultSort('cv_submitted_at', 'desc')
             ->emptyStateIcon('heroicon-o-globe-alt')
             ->emptyStateHeading('No mobility CVs yet')
-            ->emptyStateDescription('A CV appears here after staff approve it in Skilled Professionals.')
+            ->emptyStateDescription('A CV appears here when a student sends it for review. Approve it to show it on /mobility once the student also chooses Public.')
             ->filters([
+                Tables\Filters\SelectFilter::make('stage')
+                    ->label('Stage')
+                    ->placeholder('All')
+                    ->options(['review' => 'Waiting review', 'approved' => 'Approved'])
+                    ->query(function (Builder $q, array $data) {
+                        return match ($data['value'] ?? null) {
+                            'review'   => $q->whereNull('sent_at')->whereNotNull('cv_submitted_at'),
+                            'approved' => $q->whereNotNull('sent_at'),
+                            default    => $q,
+                        };
+                    }),
+
                 Tables\Filters\SelectFilter::make('visibility')
                     ->label('Visibility')
                     ->placeholder('All')
@@ -128,12 +169,31 @@ class MobilityCvResource extends Resource
                     ->query(function (Builder $q, array $data) {
                         return match ($data['value'] ?? null) {
                             'public'  => $q->where('status', 'active')->where('public_enabled', true)
+                                ->whereNotNull('sent_at')
                                 ->whereNotNull('share_consent_at')->whereNotNull('public_token'),
                             'on_hold' => $q->where('status', 'paused'),
-                            'private' => $q->where('status', 'active')->where(fn ($w) => $w
-                                ->where('public_enabled', false)->orWhereNull('share_consent_at')->orWhereNull('public_token')),
+                            'private' => $q->whereNotNull('sent_at')->where('status', 'active')
+                                ->where(fn ($w) => $w->where('public_enabled', false)
+                                    ->orWhereNull('share_consent_at')->orWhereNull('public_token')),
                             default   => $q,
                         };
+                    }),
+
+                Tables\Filters\SelectFilter::make('country')
+                    ->label('Country')
+                    ->placeholder('All')
+                    ->options(collect(self::COUNTRY_FILTERS)->map(fn ($c) => $c['label'])->all())
+                    ->query(function (Builder $q, array $data) {
+                        $key = $data['value'] ?? null;
+                        if (! isset(self::COUNTRY_FILTERS[$key])) {
+                            return $q;
+                        }
+
+                        return $q->whereHas('application', fn (Builder $a) => $a->where(function (Builder $w) use ($key) {
+                            foreach (self::COUNTRY_FILTERS[$key]['match'] as $word) {
+                                $w->orWhere('form_data->target_country', 'like', '%' . $word . '%');
+                            }
+                        }));
                     }),
             ])
             ->actions([
@@ -146,6 +206,39 @@ class MobilityCvResource extends Resource
                     ]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
+
+                // Checked by staff: the CV is approved (sent_at). Visible on /mobility
+                // only if the student also chooses Public and it is not on hold.
+                Tables\Actions\Action::make('approve')
+                    ->label('Approve')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn (CvAccess $r) => $r->sent_at === null && $r->cv_submitted_at !== null)
+                    ->requiresConfirmation()
+                    ->modalHeading('Approve this CV?')
+                    ->modalDescription('Approved CVs can appear on /mobility when the student chooses Public and the CV is not on hold.')
+                    ->action(function (CvAccess $record) {
+                        $record->approve();
+                        self::log($record, self::stamp() . ' — APPROVED by ' . (auth()->user()?->name ?? 'staff'));
+
+                        Notification::make()->title('CV approved')->success()->send();
+                    }),
+
+                // Found something to correct: back to review and off /mobility at once.
+                Tables\Actions\Action::make('unapprove')
+                    ->label('Send back')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('gray')
+                    ->visible(fn (CvAccess $r) => $r->sent_at !== null)
+                    ->requiresConfirmation()
+                    ->modalHeading('Send this CV back for review?')
+                    ->modalDescription('It is removed from /mobility at once and the public link stops working until it is approved again.')
+                    ->action(function (CvAccess $record) {
+                        $record->unapprove();
+                        self::log($record, self::stamp() . ' — SENT BACK by ' . (auth()->user()?->name ?? 'staff'));
+
+                        Notification::make()->title('CV sent back for review')->warning()->send();
+                    }),
 
                 // Hide from /mobility. Requires a reason; logged in admin notes.
                 Tables\Actions\Action::make('hold')
@@ -166,13 +259,9 @@ class MobilityCvResource extends Resource
                     ->modalDescription('It is removed from /mobility at once and the public CV link stops working. The candidate sees the hold notice in My CV.')
                     ->action(function (CvAccess $record, array $data) {
                         $label = self::HOLD_REASONS[$data['reason']] ?? $data['reason'];
-                        $line  = now('Asia/Dhaka')->format('d M Y, h:i A') . ' — HOLD by ' . (auth()->user()?->name ?? 'staff')
-                            . ': ' . $label . (filled($data['note'] ?? null) ? ' (' . $data['note'] . ')' : '');
-
-                        $record->forceFill([
-                            'status'      => 'paused',
-                            'admin_notes' => trim(($record->admin_notes ? $record->admin_notes . "\n" : '') . $line),
-                        ])->save();
+                        $record->forceFill(['status' => 'paused'])->save();
+                        self::log($record, self::stamp() . ' — HOLD by ' . (auth()->user()?->name ?? 'staff')
+                            . ': ' . $label . (filled($data['note'] ?? null) ? ' (' . $data['note'] . ')' : ''));
 
                         Notification::make()->title('CV is on hold')->warning()->send();
                     }),
@@ -187,12 +276,8 @@ class MobilityCvResource extends Resource
                     ->modalHeading('Release this CV from hold?')
                     ->modalDescription('It appears on /mobility again only if the person has switched their share link on.')
                     ->action(function (CvAccess $record) {
-                        $line = now('Asia/Dhaka')->format('d M Y, h:i A') . ' — RELEASED by ' . (auth()->user()?->name ?? 'staff');
-
-                        $record->forceFill([
-                            'status'      => 'active',
-                            'admin_notes' => trim(($record->admin_notes ? $record->admin_notes . "\n" : '') . $line),
-                        ])->save();
+                        $record->forceFill(['status' => 'active'])->save();
+                        self::log($record, self::stamp() . ' — RELEASED by ' . (auth()->user()?->name ?? 'staff'));
 
                         Notification::make()->title('CV released')->success()->send();
                     }),

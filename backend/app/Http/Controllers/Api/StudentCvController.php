@@ -49,47 +49,6 @@ class StudentCvController extends Controller
         return response()->json($this->payload($this->accessFor($request)));
     }
 
-    // POST /api/student/cv/polish — write the English profile summary.
-    public function polish(Request $request): JsonResponse
-    {
-        $access = $this->accessFor($request);
-        if (! $access || ! $access->isActive()) {
-            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
-        }
-        if (! CvSummarizer::configured()) {
-            return response()->json(['message' => 'The summary helper is not switched on yet.'], 503);
-        }
-
-        $facts = CvSummarizer::facts($access->application?->form_data ?? []);
-        if (empty($facts['desired_job']) || empty($facts['experience'])) {
-            return response()->json(['message' => 'Please answer the job title and experience questions first.'], 422);
-        }
-
-        // One message is reserved atomically, so two quick taps cannot go
-        // over the limit; it is handed back if Google fails.
-        $reserved = CvAccess::whereKey($access->id)
-            ->whereColumn('ai_messages_used', '<', 'ai_messages_limit')
-            ->increment('ai_messages_used');
-        if (! $reserved) {
-            return response()->json(['message' => 'You have used all your assistant messages. Please contact our team.'], 429);
-        }
-
-        $summary = CvSummarizer::summarize($facts, $request->user()->id);
-        if ($summary === null) {
-            CvAccess::whereKey($access->id)->where('ai_messages_used', '>', 0)->decrement('ai_messages_used');
-
-            return response()->json(['message' => 'The summary could not be written right now. Please try again later.'], 503);
-        }
-
-        $access->refresh();
-        $log                = $access->chat_log ?? [];
-        $log['ai_summary']  = $summary;
-        $access->chat_log   = $log;
-        $access->save();
-
-        return response()->json($this->payload($this->accessFor($request)));
-    }
-
     // POST /api/student/cv/submit  { consent: true }
     // "I finished my CV — please review it." This does NOT put the CV in All
     // Applications; staff do that after checking it.
@@ -169,7 +128,7 @@ class StudentCvController extends Controller
                 'en' => \App\Models\Setting::get('cv_hold_notice_en', ''),
                 'bn' => \App\Models\Setting::get('cv_hold_notice_bn', ''),
             ] : null,
-            'stage'       => $enabled ? $access->stage() : null,
+            'stage'       => $access !== null ? $access->stage() : null,
             'application' => $enabled && $access->application ? [
                 'id'               => $access->application->id,
                 'application_code' => $access->application->application_code,
