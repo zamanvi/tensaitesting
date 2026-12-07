@@ -39,13 +39,15 @@ const COPY = {
     job: 'Trade',
     country: 'Country',
     languages: 'Languages',
-    all: 'All',
     allTrades: 'All trades',
     allCountries: 'All countries',
     search: 'Search by trade, skill or ref',
     selfReported: 'Self-reported',
+    public: 'Public',
     sample: 'Sample',
-    district: 'Location',
+    samplePhoto: 'Sample photo',
+    noPhoto: 'No photo',
+    sampleNotice: 'This page contains sample data for layout checks. It will be removed before go-live.',
     disclaimer: 'Tensai is a consultancy and technology platform. We do not guarantee jobs or visas. Processing is handled by licensed partner agencies.',
   },
   bn: {
@@ -62,13 +64,15 @@ const COPY = {
     job: 'ট্রেড',
     country: 'দেশ',
     languages: 'ভাষা',
-    all: 'সব',
     allTrades: 'সব ট্রেড',
     allCountries: 'সব দেশ',
     search: 'ট্রেড, স্কিল বা রেফারেন্স দিয়ে খুঁজুন',
     selfReported: 'নিজে জানিয়েছেন',
+    public: 'পাবলিক',
     sample: 'নমুনা',
-    district: 'অবস্থান',
+    samplePhoto: 'নমুনা ছবি',
+    noPhoto: 'ছবি নেই',
+    sampleNotice: 'এই পাতায় লেআউট যাচাইয়ের জন্য নমুনা ডেটা আছে। লাইভ করার আগে সরিয়ে দেওয়া হবে।',
     disclaimer: 'Tensai একটি পরামর্শদাতা ও প্রযুক্তি প্ল্যাটফর্ম। চাকরি বা ভিসার নিশ্চয়তা দিই না। প্রসেসিং লাইসেন্সপ্রাপ্ত পার্টনার এজেন্সির মাধ্যমে হয়।',
   },
   ja: {
@@ -85,13 +89,15 @@ const COPY = {
     job: '職種',
     country: '国',
     languages: '言語',
-    all: 'すべて',
     allTrades: 'すべての職種',
     allCountries: 'すべての国',
     search: '職種・スキル・参照番号で検索',
     selfReported: '本人申告',
+    public: '公開中',
     sample: 'サンプル',
-    district: '所在地',
+    samplePhoto: 'サンプル写真',
+    noPhoto: '写真なし',
+    sampleNotice: 'このページにはレイアウト確認用のサンプルデータがあります。公開前に削除します。',
     disclaimer: 'Tensaiは相談・技術プラットフォームです。就職やビザを保証しません。手続きは認可を受けた提携機関が行います。',
   },
 } as const;
@@ -141,6 +147,7 @@ export default function MobilityCvList() {
     );
   }, [items, trade, country, query]);
 
+  const hasSample = (items ?? []).some(i => (i.ref ?? '').startsWith(SAMPLE_REF_PREFIX));
   const selectCls = 'min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm';
 
   return (
@@ -160,6 +167,10 @@ export default function MobilityCvList() {
           <p className="text-xs text-slate-500 sm:text-right max-w-xs">{t.ctaHelp}</p>
         </div>
       </div>
+
+      {hasSample && (
+        <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">{t.sampleNotice}</p>
+      )}
 
       {items !== null && items.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
@@ -192,16 +203,15 @@ export default function MobilityCvList() {
           {shown.map(item => {
             const isSample = (item.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
             const displayName = item.name ?? '—';
-            const initials = displayName.split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
             return (
               <li key={item.token} className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col gap-3">
                 <div className="flex items-center gap-3">
-                  <div aria-hidden="true" className="h-14 w-12 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-500">
-                    {initials || '—'}
+                  <div aria-hidden="true" className="h-16 w-14 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center p-1 text-center text-[11px] text-slate-500">
+                    {isSample ? t.samplePhoto : t.noPhoto}
                   </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{displayName}</p>
-                    {item.ref && <p className="text-xs text-slate-500">{t.ref}: {item.ref}</p>}
+                    {item.ref && <p className="text-xs text-slate-500">{t.ref}: {item.ref}{isSample ? ` · ${t.sample}` : ''}</p>}
                   </div>
                 </div>
 
@@ -214,7 +224,7 @@ export default function MobilityCvList() {
                 </dl>
 
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Public</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">{t.public}</span>
                   {item.verification === 'self_reported' && (
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">{t.selfReported}</span>
                   )}

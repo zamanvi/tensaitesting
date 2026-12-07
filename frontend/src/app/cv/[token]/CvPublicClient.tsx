@@ -15,11 +15,15 @@ interface PublicCv {
 
 interface Contact { support_whatsapp?: string; cv_whatsapp?: string; support_email?: string }
 
+// Records whose reference starts with SAMPLE_REF_PREFIX are placeholder data for layout
+// checks; they are removed from admin before go-live.
+const SAMPLE_REF_PREFIX = 'SMP';
+
 // The CV a staff member sends to an employer or partner. No sign-in, no contact
 // details of the candidate: employers get in touch through Tensai, quoting the
-// reference number. Layout: identity and stats on top; left column for trust
-// details (verification, skills, documents); right column for the CV body
-// (summary, work, practical video, education).
+// reference number. Layout follows the agreed prototype: identity and badges on top,
+// a stats strip, then two columns (left: photo, verification, skills, quick facts;
+// right: summary, work, practical video, education and training).
 export default function CvPublicClient({ token }: { token: string }) {
   const { lang, toggle } = useLang();
   const t = (en: string, ja: string, bn: string) => (lang === 'ja' ? ja : lang === 'bn' ? bn : en);
@@ -59,6 +63,7 @@ export default function CvPublicClient({ token }: { token: string }) {
     return raw.split(/[,\n،]+/).map(s => s.trim()).filter(Boolean);
   }, [byKey]);
 
+  const isSample = (cv?.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
   const wa = (contact.cv_whatsapp || contact.support_whatsapp || '').replace(/\D+/g, '');
   const langName = lang === 'ja' ? '日本語' : lang === 'bn' ? 'বাংলা' : 'English';
   const label = (v?: string) => v || '—';
@@ -105,12 +110,18 @@ export default function CvPublicClient({ token }: { token: string }) {
 
         {state === 'ok' && cv && (
           <>
-            {/* Identity */}
+            {/* Identity and badges */}
             <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-semibold text-slate-900">{label(cv.name ?? undefined)}</h1>
                 {cv.headline && <p className="text-sm text-slate-600 mt-1">{cv.headline}</p>}
-                {cv.ref && <p className="text-xs text-slate-500 mt-1">{t('Ref', '参照番号', 'রেফারেন্স')}: {cv.ref}</p>}
+                {cv.ref && <p className="text-xs text-slate-500 mt-1">{t('Ref', '参照番号', 'রেফারেন্স')}: {cv.ref}{isSample ? ` · ${t('Sample', 'サンプル', 'নমুনা')}` : ''}</p>}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">{t('Public', '公開中', 'পাবলিক')}</span>
+                  {isSample && (
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs text-amber-800">{t('Sample', 'サンプル', 'নমুনা')}</span>
+                  )}
+                </div>
               </div>
               {wa ? (
                 <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`CV reference ${cv.ref ?? ''}`)}`}
@@ -141,19 +152,24 @@ export default function CvPublicClient({ token }: { token: string }) {
             </section>
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-              {/* Left column: trust and quick facts */}
+              {/* Left column: photo, verification, skills, quick facts */}
               <div className="space-y-6">
-                <div aria-hidden="true" className="rounded-xl bg-slate-100 text-xs text-slate-500 flex items-center justify-center min-h-[140px]">
-                  {t('No photo shared', '写真は共有されていません', 'কোনো ছবি শেয়ার করা হয়নি')}
+                <div aria-hidden="true" className="rounded-xl bg-slate-100 text-xs text-slate-500 flex items-center justify-center min-h-[160px] p-4 text-center">
+                  {isSample
+                    ? t('Sample photo. Not a real photo.', 'サンプル写真。実際の写真ではありません。', 'নমুনা ছবি। আসল ছবি নয়।')
+                    : t('No photo shared', '写真は共有されていません', 'কোনো ছবি শেয়ার করা হয়নি')}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <h2 className="text-sm font-semibold text-slate-900">{t('Checked by Tensai', 'Tensaiによる確認', 'Tensai যাচাই')}</h2>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {t('Shared after our team checked the details the candidate gave.',
-                      '本人の提供した内容を当社が確認した後に共有されています。',
-                      'প্রার্থীর দেওয়া তথ্য আমাদের টিম যাচাই করার পরে শেয়ার করা হয়েছে।')}
-                  </p>
+                <div className="space-y-2">
+                  <h2 className="text-sm font-semibold text-slate-900">{t('Verification', '確認状況', 'যাচাই')}</h2>
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                    <span className="text-slate-700">{t('Profile checked by Tensai staff', 'Tensai スタッフが確認', 'Tensai স্টাফ প্রোফাইল যাচাই করেছেন')}</span>
+                    <span className="text-emerald-800">{t('Checked', '確認済み', 'যাচাইকৃত')}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                    <span className="text-slate-700">{t('Work and education details', '職歴と学歴', 'কাজ ও শিক্ষার তথ্য')}</span>
+                    <span className="text-amber-800">{t('Self-reported', '本人申告', 'নিজে জানিয়েছেন')}</span>
+                  </div>
                 </div>
 
                 {skills.length > 0 && (
@@ -198,8 +214,10 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                 <div className="space-y-2">
                   <h2 className="text-sm font-semibold text-slate-900">{t('Practical video', '実技動画', 'প্র্যাকটিক্যাল ভিডিও')}</h2>
-                  <div className="rounded-xl bg-slate-100 text-xs text-slate-500 flex items-center justify-center min-h-[120px]">
-                    {t('No practical video added yet.', '実技動画はまだありません。', 'এখনো কোনো প্র্যাকটিক্যাল ভিডিও যোগ করা হয়নি।')}
+                  <div className="rounded-xl bg-slate-100 text-xs text-slate-500 flex items-center justify-center min-h-[120px] p-4 text-center">
+                    {isSample
+                      ? t('Sample video placeholder. Not a real recording.', 'サンプル動画の枠。実際の録画ではありません。', 'নমুনা ভিডিও স্থান। আসল রেকর্ডিং নয়।')
+                      : t('No practical video added yet.', '実技動画はまだありません。', 'এখনো কোনো প্র্যাকটিক্যাল ভিডিও যোগ করা হয়নি।')}
                   </div>
                 </div>
 
