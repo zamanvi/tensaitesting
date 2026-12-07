@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import MobilityClient from './MobilityClient';
+import MobilityCvList from './MobilityCvList';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tensaiconsultancy.com';
 const title = 'Skilled Worker Mobility — Tensai';
@@ -14,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function MobilityPage() {
-  return <MobilityClient />;
+  return <MobilityCvList />;
 }

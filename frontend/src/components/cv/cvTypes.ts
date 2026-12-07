@@ -42,6 +42,10 @@ export interface CvState {
   interview: CvInterviewState | null;
   preview: CvPreviewData | null;
   assistant: { used: number; limit: number; remaining: number; summary_available: boolean } | null;
+  // Shown when staff have put the CV on hold (text from CV Settings).
+  hold_notice?: { en: string; bn: string } | null;
+  // approved = staff sent it; public = the person chose to show it; live = actually listed now.
+  visibility?: { approved: boolean; public: boolean; live: boolean } | null;
 }
 
 // Form labels and choices are stored as "English / বাংলা". Show the half that

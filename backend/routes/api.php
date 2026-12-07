@@ -13,7 +13,7 @@ use App\Http\Controllers\Api\CommissionController;
 use App\Http\Controllers\Api\AffiliateProfileController;
 use App\Http\Controllers\Api\AffiliateController;
 use App\Http\Controllers\Api\StudentCvController;
-use App\Http\Controllers\Api\StudentFaqController;
+use App\Http\Controllers\Api\PublicMobilityController;
 use App\Http\Controllers\Api\StudentReferralController;
 use App\Http\Controllers\Api\GalleryController;
 use App\Http\Controllers\Api\AdminGalleryController;
@@ -30,13 +30,13 @@ use App\Http\Controllers\Api\AdminAffiliateController;
 use App\Http\Controllers\Api\AdminInstitutionController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\PostController;
-use App\Http\Controllers\Api\MobilityChatController;
 use Illuminate\Support\Facades\Route;
 
 // Public feed (no auth required, but content is limited for guests)
 // Shareable CV link (switched on by staff, only with the person's consent).
 Route::get('/public/cv/{token}', [\App\Http\Controllers\Api\PublicCvController::class, 'show'])
     ->middleware('throttle:60,1,public-cv');
+Route::get('/public/mobility', [PublicMobilityController::class, 'index'])->middleware('throttle:60,1,public-mobility');
 
 Route::get('/feed',               [PostController::class, 'index']);
 Route::get('/feed/thumbnail',     [PostController::class, 'serveThumbnail']);
@@ -67,6 +67,7 @@ Route::get('/settings/public', function () {
         'linkedin_url', 'twitter_url',
         'support_whatsapp', 'cv_whatsapp', 'support_phone', 'support_email', 'office_address',
         'copyright_en', 'copyright_ja', 'copyright_bn',
+        'cv_hold_notice_en', 'cv_hold_notice_bn',
         'target_countries', 'referral_fees',
         'intro_video_url',
     ];
@@ -102,7 +103,6 @@ Route::middleware('throttle:10,1')->group(function () {
 // Skilled Worker Mobility chat (public): saves the visitor's answers + phone as a
 // draft candidate for staff. Rate limit "mobility-chat" (5/min per IP); the
 // controller also caps new rows per hour from the table itself.
-Route::post('/mobility/chat', [MobilityChatController::class, 'store'])->middleware('throttle:mobility-chat');
 
 // Authenticated
 Route::middleware('auth:sanctum')->group(function () {
@@ -133,14 +133,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/account/avatar',  [AccountController::class, 'avatar']);
         Route::get('/referrals',        [StudentReferralController::class, 'index']);
         // Staff-verified Answer Library (no AI, nothing generated)
-        Route::get('/faq',           [StudentFaqController::class, 'index']);
-        Route::post('/faq/ask',      [StudentFaqController::class, 'ask'])->middleware('throttle:30,1,faq-ask');
-        Route::post('/faq/feedback', [StudentFaqController::class, 'feedback'])->middleware('throttle:60,1,faq-feedback');
 
         Route::get('/cv',               [StudentCvController::class, 'show']);
         Route::post('/cv/answer',       [StudentCvController::class, 'answer'])->middleware('throttle:90,1,cv-answer');
         Route::post('/cv/polish',       [StudentCvController::class, 'polish'])->middleware('throttle:10,1,cv-polish');
         Route::post('/cv/submit',       [StudentCvController::class, 'submit'])->middleware('throttle:20,1,cv-submit');
+        Route::post('/cv/visibility',   [StudentCvController::class, 'visibility'])->middleware('throttle:30,1,cv-visibility');
         Route::post('/help-request', [HelpRequestController::class, 'store']);
         Route::get('/help-requests', [HelpRequestController::class, 'myRequests']);
         Route::get('/leads',        [LeadController::class, 'myLeads']);

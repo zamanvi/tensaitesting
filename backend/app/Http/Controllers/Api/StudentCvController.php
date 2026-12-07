@@ -19,7 +19,16 @@ class StudentCvController extends Controller
     // GET /api/student/cv
     public function show(Request $request): JsonResponse
     {
-        return response()->json($this->payload($this->accessFor($request)));
+        $access = $this->accessFor($request);
+
+        // Self-serve: a student opens their own My CV without waiting for staff.
+        // Staff still control visibility (hold, share link) and approval.
+        if (! $access && $request->user()->gateway_type === 'student') {
+            $access = CvAccess::activateFor($request->user());
+            $access->load(['application', 'candidate']);
+        }
+
+        return response()->json($this->payload($access));
     }
 
     // POST /api/student/cv/answer  { field_key, value?  }   (empty value = skip an optional one)
@@ -110,6 +119,32 @@ class StudentCvController extends Controller
         return response()->json($this->payload($this->accessFor($request)));
     }
 
+    // POST /api/student/cv/visibility  { public: bool }
+    // The person chooses whether their approved CV is listed on the Skilled Worker
+    // Mobility page. Turning it on needs staff approval first (sent_at). Staff can
+    // still hold the CV at any time, which hides it whatever this says.
+    public function visibility(Request $request): JsonResponse
+    {
+        $data = $request->validate(['public' => 'required|boolean']);
+
+        $access = $this->accessFor($request);
+        if (! $access || ! $access->isActive()) {
+            return response()->json(['message' => 'My CV is not open for your account yet.'], 403);
+        }
+
+        if ($data['public']) {
+            if (! $access->sent_at) {
+                return response()->json(['message' => 'Your CV can be shown after our team approves it.'], 422);
+            }
+            $access->forceFill(['public_enabled' => true])->save();
+            $access->ensureToken();
+        } else {
+            $access->forceFill(['public_enabled' => false])->save();
+        }
+
+        return response()->json($this->payload($this->accessFor($request)));
+    }
+
     private function accessFor(Request $request): ?CvAccess
     {
         return CvAccess::with(['application', 'candidate'])
@@ -124,6 +159,16 @@ class StudentCvController extends Controller
         return [
             'enabled'     => $enabled,
             'paused'      => $access !== null && ! $enabled,
+            'visibility'  => $enabled ? [
+                'approved' => (bool) $access->sent_at,
+                'public'   => (bool) $access->public_enabled,
+                'live'     => $access->publicLinkIsLive(),
+            ] : null,
+            // Shown to the person when staff place the CV on hold (CV Settings).
+            'hold_notice' => $access !== null && ! $enabled ? [
+                'en' => \App\Models\Setting::get('cv_hold_notice_en', ''),
+                'bn' => \App\Models\Setting::get('cv_hold_notice_bn', ''),
+            ] : null,
             'stage'       => $enabled ? $access->stage() : null,
             'application' => $enabled && $access->application ? [
                 'id'               => $access->application->id,
