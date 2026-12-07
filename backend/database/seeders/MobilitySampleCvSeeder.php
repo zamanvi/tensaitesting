@@ -49,11 +49,23 @@ class MobilitySampleCvSeeder extends Seeder
                 ]
             );
 
-            // The drawn portrait doubles as the account photo, like a real upload.
-            $photo = database_path(sprintf('seeders/sample-photos/smp%02d.jpg', $index + 1));
-            if (is_file($photo)) {
+            // A portrait file smp01 to smp10 (jpg, jpeg, png or webp, any size) in
+            // database/seeders/sample-photos doubles as the account photo, like a real upload.
+            // It is resized to the same 400 x 500 portrait the upload endpoint makes.
+            $photo = null;
+            foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                $candidatePath = database_path(sprintf('seeders/sample-photos/smp%02d.%s', $index + 1, $ext));
+                if (is_file($candidatePath)) {
+                    $photo = $candidatePath;
+                    break;
+                }
+            }
+            if ($photo) {
+                $image = (new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver()))
+                    ->read($photo)
+                    ->cover(400, 500);
                 $path = "avatars/{$user->id}/sample-" . ($index + 1) . '.jpg';
-                Storage::disk($disk)->put($path, file_get_contents($photo));
+                Storage::disk($disk)->put($path, (string) $image->toJpeg(85));
                 $user->update(['avatar' => $path]);
             }
 

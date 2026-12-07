@@ -23,6 +23,7 @@ type Item = {
   country: string | null;
   languages: string | null;
   photo?: string | null;
+  docs?: number;
   verification: 'self_reported' | 'checked' | string;
 };
 
@@ -82,6 +83,12 @@ const C = {
   public: { en: 'Public', bn: 'পাবলিক', ja: '公開中' },
   checked: { en: 'Checked by Tensai', bn: 'Tensai যাচাই করেছে', ja: 'Tensaiが確認済み' },
   partlyChecked: { en: 'Some items checked', bn: 'কিছু তথ্য যাচাইকৃত', ja: '一部確認済み' },
+  quickJapan: { en: 'Japan ready', bn: 'জাপানের জন্য প্রস্তুত', ja: '日本向け' },
+  quickCare: { en: 'Caregiver / Kaigo', bn: 'কেয়ারগিভার / কাইগো', ja: '介護' },
+  quickWeld: { en: 'Welder / CNC', bn: 'ওয়েল্ডার / CNC', ja: '溶接・CNC' },
+  quickChecked: { en: 'Checked items', bn: 'যাচাইকৃত তথ্য', ja: '確認済みあり' },
+  quickAll: { en: 'All', bn: 'সব', ja: 'すべて' },
+  docs: { en: 'Docs', bn: 'প্রমাণপত্র', ja: '書類' },
   selfReported: { en: 'Self-reported', bn: 'নিজে জানিয়েছেন', ja: '本人申告' },
   sample: { en: 'Sample', bn: 'নমুনা', ja: 'サンプル' },
   samplePhoto: { en: 'Sample photo', bn: 'নমুনা ছবি', ja: 'サンプル写真' },
@@ -112,6 +119,7 @@ export default function MobilityCvList() {
   const [trade, setTrade] = useState('');
   const [language, setLanguage] = useState('');
   const [query, setQuery] = useState('');
+  const [quick, setQuick] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -136,14 +144,35 @@ export default function MobilityCvList() {
     return Array.from(set).sort();
   }, [items]);
 
+  // One-click shortcuts above the list. Each one is a simple test on the public card data.
+  const quickTests: Record<string, (i: Item) => boolean> = {
+    japan: i => /japan/i.test(i.country ?? ''),
+    care: i => /care|kaigo/i.test(i.job ?? ''),
+    weld: i => /weld|cnc/i.test(i.job ?? ''),
+    checked: i => i.verification === 'checked' || (i.docs ?? 0) > 0,
+  };
+  const quickPills: { key: string; label: Copy }[] = [
+    { key: '', label: C.quickAll },
+    { key: 'japan', label: C.quickJapan },
+    { key: 'care', label: C.quickCare },
+    { key: 'weld', label: C.quickWeld },
+    { key: 'checked', label: C.quickChecked },
+  ];
+
+  // Language tests such as JLPT N4 or JFT-Basic A2, shown as small tags on the card.
+  const certTags = (v: string | null) =>
+    Array.from(new Set((v ?? '').match(/JLPT\s?N[1-5]|JFT[-\s]?Basic(?:\s?A\d)?|NAT[-\s]?TEST\s?\d?Q?/gi) ?? [])).slice(0, 3);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (items ?? []).filter(i =>
+      (!quick || quickTests[quick](i)) &&
       (!trade || i.job === trade) &&
       (!language || (i.languages ?? '').includes(language)) &&
       (!q || [i.name, i.ref, i.job, i.headline].some(v => (v ?? '').toLowerCase().includes(q)))
     );
-  }, [items, trade, language, query]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, trade, language, query, quick]);
 
   const hasSample = (items ?? []).some(i => (i.ref ?? '').startsWith(SAMPLE_REF_PREFIX));
   const firstToken = items && items.length > 0 ? items[0].token : null;
@@ -187,10 +216,6 @@ export default function MobilityCvList() {
         </div>
       </section>
 
-      {hasSample && (
-        <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">{T(C.sampleNotice)}</p>
-      )}
-
       {/* Filter and search bar */}
       {items !== null && items.length > 0 && (
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
@@ -211,6 +236,14 @@ export default function MobilityCvList() {
                 {languageOptions.map(x => <option key={x} value={x}>{x}</option>)}
               </select>
             </div>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-3.5">
+            {quickPills.map(p => (
+              <button key={p.key || 'all'} type="button" onClick={() => setQuick(p.key)} aria-pressed={quick === p.key}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${quick === p.key ? 'bg-[#0f4c81] text-white border-[#0f4c81]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#0f4c81]/50'}`}>
+                {T(p.label)}
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -268,16 +301,27 @@ export default function MobilityCvList() {
                       {item.job && <div className="text-xs font-bold text-[#0f4c81] mt-0.5">{item.job}</div>}
                       <div className="mt-2 space-y-1 text-xs text-slate-600">
                         {item.country && (<div><span className="text-slate-400">{T(C.country)}:</span> <strong>{item.country}</strong></div>)}
-                        {item.languages && (<div><span className="text-slate-400">{T(C.languages)}:</span> <strong>{item.languages}</strong></div>)}
                       </div>
+                      {certTags(item.languages).length > 0 ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {certTags(item.languages).map(t => (
+                            <span key={t} className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-100 text-[11px] font-bold">{t}</span>
+                          ))}
+                        </div>
+                      ) : item.languages && (
+                        <div className="mt-2 text-xs text-slate-600"><span className="text-slate-400">{T(C.languages)}:</span> <strong>{item.languages}</strong></div>
+                      )}
                     </div>
                   </div>
-
-                  {item.headline && <p className="mt-4 text-xs text-slate-600 leading-relaxed">{item.headline}</p>}
                 </div>
 
                 <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className={`text-[11px] font-semibold ${item.verification === 'checked' ? 'text-emerald-700' : 'text-slate-500'}`}>{item.verification === 'checked' ? `✓ ${T(C.partlyChecked)}` : T(C.selfReported)}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={`text-[11px] font-semibold ${item.verification === 'checked' ? 'text-emerald-700' : 'text-slate-500'}`}>{item.verification === 'checked' ? `✓ ${T(C.partlyChecked)}` : T(C.selfReported)}</span>
+                    {(item.docs ?? 0) > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">{T(C.docs)} {item.docs}</span>
+                    )}
+                  </span>
                   <span className="px-3 py-1.5 rounded-xl bg-[#0f4c81] group-hover:bg-[#0c3b64] text-white text-xs font-bold transition">
                     {T(C.viewCv)}
                   </span>
@@ -288,7 +332,10 @@ export default function MobilityCvList() {
         </div>
       )}
 
-      <p className="text-xs text-slate-500 leading-relaxed">{T(C.disclaimer)}</p>
+      <div className="space-y-1">
+        <p className="text-xs text-slate-500 leading-relaxed">{T(C.disclaimer)}</p>
+        {hasSample && <p className="text-[11px] text-slate-400">{T(C.sampleNotice)}</p>}
+      </div>
     </div>
   );
 }

@@ -130,9 +130,15 @@ export default function CvPublicClient({ token }: { token: string }) {
   // Every answer by key, so the layout can place each one where it belongs.
   const byKey = useMemo(() => {
     const map: Record<string, string> = {};
-    cv?.sections.forEach(s => s.items.forEach(i => { map[i.key] = i.value; }));
+    // Dropdown answers are stored as "English / বাংলা"; show the half that matches the language.
+    const bilingual = ['education', 'available_from', 'gender', 'has_passport', 'job_category'];
+    const half = (v: string) => {
+      const parts = v.split(' / ');
+      return parts.length === 2 ? (lang === 'bn' ? parts[1] : parts[0]) : v;
+    };
+    cv?.sections.forEach(s => s.items.forEach(i => { map[i.key] = bilingual.includes(i.key) ? half(i.value) : i.value; }));
     return map;
-  }, [cv]);
+  }, [cv, lang]);
 
   // Which answers staff have checked (only the verifiable answers can be checked).
   const byChecked = useMemo(() => {
@@ -403,12 +409,12 @@ export default function CvPublicClient({ token }: { token: string }) {
                   </div>
 
                   {/* Footer with verification QR slot */}
-                  <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1 max-w-md">
+                  <footer className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1 flex-1 min-w-[14rem] max-w-md">
                       <div className="text-[11px] font-extrabold text-slate-800">TENSAI — Structured Mobility Profile</div>
                       <p className="text-[10px] text-slate-500 leading-relaxed">{T(C.foot)}</p>
                     </div>
-                    <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2.5 shrink-0">
+                    <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2.5 min-w-0 max-w-full sm:max-w-[20rem]">
                       <div className="w-14 h-14 bg-white p-1 rounded-lg border border-slate-200 flex items-center justify-center shrink-0">
                         {qrSrc ? (
                           <img src={qrSrc} alt="" className="w-full h-full" />
@@ -416,7 +422,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                           <span className="text-[8px] text-slate-400">QR</span>
                         )}
                       </div>
-                      <div className="space-y-0.5">
+                      <div className="space-y-0.5 min-w-0">
                         <div className="text-[10px] font-extrabold text-slate-800 leading-tight">{T(C.qrLabel)}</div>
                         <div className="text-[9px] font-mono text-[#0f4c81] break-all">{cvUrl.replace(/^https?:\/\//, '')}</div>
                       </div>

@@ -50,6 +50,8 @@ class PublicMobilityController extends Controller
                     'country'      => self::text($data['target_country'] ?? null),
                     'languages'    => self::text($data['languages'] ?? null),
                     'photo'        => $cv['photo'] ?? null,
+                    // Number of document links staff have checked (shown as a Docs badge).
+                    'docs'         => $access->proofs()->whereNotNull('checked_at')->count(),
                     // "checked" when staff have checked at least one answer; otherwise self-reported.
                     'verification' => \App\Models\CvItemCheck::where('cv_access_id', $access->id)->exists() ? 'checked' : 'self_reported',
                 ];
