@@ -249,13 +249,15 @@ export default function CvPublicClient({ token }: { token: string }) {
       {state === 'ok' && (
         <div className="no-print bg-slate-50 border-b border-slate-200/90 px-4 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 bg-white border border-[#0f4c81]/30 rounded-xl px-3 py-1.5">
-              <span className="text-xs font-semibold text-slate-500">{T(C.standard)}</span>
-              <select value={dest.code} onChange={e => { setDestCode(e.target.value); setPaperKey(null); }}
-                className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
-                {dests.map(d => <option key={d.code} value={d.code}>{tr(lang, d.name)}</option>)}
-              </select>
-            </label>
+            {dests.length > 1 && (
+              <label className="flex items-center gap-1.5 bg-white border border-[#0f4c81]/30 rounded-xl px-3 py-1.5">
+                <span className="text-xs font-semibold text-slate-500">{T(C.standard)}</span>
+                <select value={dest.code} onChange={e => { setDestCode(e.target.value); setPaperKey(null); }}
+                  className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
+                  {dests.map(d => <option key={d.code} value={d.code}>{tr(lang, d.name)}</option>)}
+                </select>
+              </label>
+            )}
             <label className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
               <span className="text-xs font-semibold text-slate-500">{T(C.paper)}</span>
               <select value={paperKey ?? dest.paper} onChange={e => setPaperKey(e.target.value)}
