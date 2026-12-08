@@ -84,7 +84,16 @@ const C = {
   },
 };
 
-const MAX_CHIPS = 7;
+// Plain placeholder avatar for candidates without a photo.
+function DefaultAvatar() {
+  return (
+    <svg viewBox="0 0 56 56" className="w-full h-full" aria-hidden="true">
+      <rect width="56" height="56" fill="#fdf0c4" />
+      <circle cx="28" cy="22" r="9" fill="#f2c9a5" />
+      <path d="M10 56c0-12 8-18 18-18s18 6 18 18z" fill="#13294b" />
+    </svg>
+  );
+}
 
 export default function MobilityCvList() {
   const { lang } = useLang();
@@ -134,12 +143,11 @@ export default function MobilityCvList() {
   const hasVideo = (i: Item) => !!i.has_video || (i.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
   const hay = (i: Item) => [i.name, i.ref, i.job, i.headline, i.country, i.languages, i.skills].map(v => (v ?? '')).join(' ').toLowerCase();
 
-  // Language tests such as JLPT N4 or JFT-Basic A2 first, then the first listed skills.
+  // Tags as on the design: each language entry as written ("Japanese JLPT N4", "English"),
+  // then the first listed skills, four in all.
   const tagsFor = (i: Item) => {
-    const certs = Array.from(new Set((i.languages ?? '').match(/JLPT\s?N[1-5]|JFT[-\s]?Basic(?:\s?A\d)?|NAT[-\s]?TEST\s?\d?Q?/gi) ?? []));
-    const skills = (i.skills ?? '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
-    const lang2 = certs.length === 0 && i.languages ? [i.languages] : [];
-    return [...certs, ...lang2, ...skills].slice(0, 4);
+    const split = (v: string | null | undefined) => (v ?? '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    return Array.from(new Set([...split(i.languages), ...split(i.skills)])).slice(0, 4);
   };
 
   // "8", "8 years" or "8 yrs" all read "8 yrs exp"; any other wording is shown as typed.
@@ -241,14 +249,13 @@ export default function MobilityCvList() {
             const isSaved = saved.includes(item.token);
             const tags = tagsFor(item);
             const href = `/cv/${encodeURIComponent(item.token)}`;
-            const initial = (item.name ?? '?').trim().charAt(0).toUpperCase() || '?';
             return (
               <article key={item.token}
                 className="bg-white rounded-2xl border border-slate-200 hover:border-[#10294a]/40 p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <Link href={href} aria-label={item.name ?? ''} className="shrink-0">
                     <div className="w-14 h-14 rounded-full border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center text-lg font-extrabold text-slate-500">
-                      {item.photo ? <img src={item.photo} alt="" className="w-full h-full object-cover" /> : initial}
+                      {item.photo ? <img src={item.photo} alt="" className="w-full h-full object-cover" /> : <DefaultAvatar />}
                     </div>
                   </Link>
                   <div className="min-w-0 flex-1">
