@@ -49,6 +49,8 @@ class PublicMobilityController extends Controller
                     'job'          => self::text($data['desired_job'] ?? null),
                     'country'      => \App\Models\CvDestination::namesFor($data['cv_destinations'] ?? null) ?: self::text($data['target_country'] ?? null),
                     'languages'    => self::text($data['languages'] ?? null),
+                    'experience'   => self::text($data['experience'] ?? null, 40),
+                    'skills'       => self::text($data['skills'] ?? null, 120),
                     // The directory card keeps showing the profile photo; the CV page itself follows the
                     // chosen countries' rules (a country that hides the photo never sends it).
                     'photo'        => $access->user?->avatar_url,
@@ -65,7 +67,7 @@ class PublicMobilityController extends Controller
 
     // Plain text from a form answer (lists are joined). Capped so a long answer
     // cannot bloat the public list.
-    private static function text(mixed $value): ?string
+    private static function text(mixed $value, int $max = 200): ?string
     {
         if (is_array($value)) {
             $value = implode(', ', array_filter(array_map(
@@ -75,6 +77,6 @@ class PublicMobilityController extends Controller
         }
         $text = is_scalar($value) ? trim((string) $value) : '';
 
-        return $text !== '' ? mb_substr($text, 0, 200) : null;
+        return $text !== '' ? mb_substr($text, 0, $max) : null;
     }
 }
