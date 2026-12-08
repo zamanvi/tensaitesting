@@ -47,6 +47,7 @@ const C = {
     bn: 'যাচাইকৃত কাগজপত্র ও বাস্তব কাজের ভিডিওসহ গোছানো সিভি দেখুন। সব ইনকোয়ারি সরাসরি Tensai স্টাফ সামলায়।',
     ja: '確認済み書類と実技動画つきの標準化された履歴書を閲覧できます。すべての問い合わせはTensaiスタッフが直接対応します。',
   },
+  home: { en: 'Home', bn: 'হোম', ja: 'ホーム' },
   browse: { en: 'Browse Candidates', bn: 'ক্যান্ডিডেট দেখুন', ja: '候補者を見る' },
   createCta: { en: 'Create Your CV', bn: 'আপনার CV তৈরি করুন', ja: '履歴書を作成' },
   badge: { en: 'Overseas Skilled Mobility • Japan, Europe & Global', bn: 'ওভারসিজ দক্ষ কর্মী মোবিলিটি • জাপান, ইউরোপ ও গ্লোবাল', ja: '海外技能モビリティ • 日本・欧州・グローバル' },
@@ -178,6 +179,13 @@ export default function MobilityCvList() {
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6 overflow-x-hidden">
+      {/* Way out: back to the Tensai home page */}
+      <nav aria-label="Site" className="-mb-1">
+        <Link href="/" className="inline-flex items-center gap-1.5 px-3 py-2 -ml-3 rounded-xl text-sm font-bold text-[#10294a] hover:bg-slate-100">
+          <span aria-hidden="true">←</span>{T(C.home)}
+        </Link>
+      </nav>
+
       {/* Hero */}
       <section className="rounded-3xl bg-[#10294a] text-white p-6 sm:p-8 shadow-lg">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
