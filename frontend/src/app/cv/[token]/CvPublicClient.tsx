@@ -43,8 +43,6 @@ const FALLBACK_DEST: Dest = {
 };
 
 const C = {
-  ribbonSub: { en: 'Structured employer decision CV & practical proof', bn: 'এমপ্লয়ার ডিসিশন সিভি ও বাস্তব কাজের প্রমাণ', ja: '雇用主向け履歴書と実技の証明' },
-  publicCv: { en: 'Public CV', bn: 'পাবলিক সিভি', ja: '公開履歴書' },
   standard: { en: 'CV format for:', bn: 'সিভি ফরম্যাট (দেশ):', ja: '対象国:' },
   omitted: { en: 'format: photo and age omitted', bn: 'ফরম্যাট: ছবি ও বয়স বাদ', ja: '形式: 写真と年齢は非表示' },
   back: { en: 'All candidates', bn: 'সব প্রার্থী', ja: '候補者一覧' },
@@ -228,32 +226,6 @@ export default function CvPublicClient({ token }: { token: string }) {
       {/* Print sizing for the chosen country standard (only the CV sheet prints) */}
       <style>{`@media print { @page { size: ${std.css}; margin: 7mm; } .no-print, .print\\:hidden { display: none !important; } body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .print-sheet { box-shadow: none !important; border-radius: 0 !important; } }`}</style>
 
-      <header className="no-print bg-white/95 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <a href="/" aria-label={T(C.home)} title={T(C.home)} className="flex items-center gap-3 hover:opacity-90 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#0f4c81] shrink-0 text-white font-extrabold text-lg flex items-center justify-center shadow-sm">T</div>
-            <div>
-              <div className="text-sm sm:text-base font-extrabold tracking-tight text-[#092c4c] leading-none">
-                TENSAI MOBILITY <span className="text-[#0f4c81]">• CANDIDATE PROFILE</span>
-              </div>
-              <div className="text-[11px] font-semibold text-slate-500 mt-1">{T(C.ribbonSub)}</div>
-            </div>
-          </a>
-          <div className="flex items-center gap-2 sm:gap-3">
-            {state === 'ok' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                {T(C.publicCv)}
-              </span>
-            )}
-            <button type="button" onClick={toggle}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700">
-              {langName}
-            </button>
-          </div>
-        </div>
-      </header>
-
       {state === 'ok' && (
         <div className="no-print bg-slate-50 border-b border-slate-200/90 px-4 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
@@ -288,6 +260,10 @@ export default function CvPublicClient({ token }: { token: string }) {
             ) : (
               <span className="text-xs text-slate-600">{T(C.contactFallback)}</span>
             )}
+            <button type="button" onClick={toggle}
+              className="ml-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700">
+              {langName}
+            </button>
           </div>
         </div>
       )}
