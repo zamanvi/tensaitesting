@@ -144,7 +144,7 @@ export default function MobilityCvList() {
   // shows candidates that have a practical video (sample cards count as having one).
   const CHIPS = ['Japan', 'Caregiver', 'Welder', 'CNC', 'JLPT N4'];
   const hasVideo = (i: Item) => !!i.has_video || (i.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
-  const hay = (i: Item) => [i.name, i.ref, i.job, i.headline, i.country, i.languages, i.skills].map(v => (v ?? '')).join(' ').toLowerCase();
+  const hay = (i: Item) => [i.name, i.job, i.headline, i.country, i.languages, i.skills].map(v => (v ?? '')).join(' ').toLowerCase();
 
   // Tags as on the design: each language entry as written ("Japanese JLPT N4", "English"),
   // then the first listed skills, four in all.

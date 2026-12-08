@@ -205,10 +205,10 @@ export default function CvPublicClient({ token }: { token: string }) {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ code: inquiryCode, lang, format: dest.code }).toString(),
       }).catch(() => {});
-    } catch { /* the WhatsApp message still carries the CV ID */ }
+    } catch { /* the WhatsApp message still carries the CV link */ }
   };
   const waText = [
-    `Hello Tensai, I want to know more about CV ${cv?.ref ?? ''}${cv?.headline ? ` (${cv.headline})` : ''}.`,
+    `Hello Tensai, I want to know more about this CV${cv?.headline ? ` (${cv.headline})` : ''}.`,
     `CV link: ${cvUrl}`,
     `Inquiry code: ${inquiryCode}`,
     'My name and company: ',
@@ -374,17 +374,16 @@ export default function CvPublicClient({ token }: { token: string }) {
                         <div className="text-xs sm:text-sm font-semibold text-slate-600">{highlights.join(' • ')}</div>
                       )}
                       <div className="pt-2 mt-2 border-t border-slate-200/80 text-[11px] sm:text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {byKey.district && <span>{byKey.district}</span>}
-                        {byKey.district && cv.ref && <span>•</span>}
-                        {cv.ref && <span className="font-mono text-slate-700">{T(C.ref)}: {cv.ref}</span>}
-                        {byKey.age && (
-                          <>
-                            <span>•</span>
-                            <span>{T(C.age)}: {byKey.age}{tick('age')}</span>
-                          </>
-                        )}
-                        <span>•</span>
-                        <span className="text-[#0f4c81]">{T(C.inquiries)}</span>
+                        {[
+                          byKey.district ? <span key="d">{byKey.district}</span> : null,
+                          byKey.age ? <span key="a">{T(C.age)}: {byKey.age}{tick('age')}</span> : null,
+                          <span key="i" className="text-[#0f4c81]">{T(C.inquiries)}</span>,
+                        ].filter(Boolean).map((el, idx) => (
+                          <span key={idx} className="inline-flex items-center gap-x-2">
+                            {idx > 0 && <span aria-hidden="true">•</span>}
+                            {el}
+                          </span>
+                        ))}
                       </div>
                     </header>
 
