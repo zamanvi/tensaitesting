@@ -49,9 +49,11 @@ const C = {
   },
   browse: { en: 'Browse Candidates', bn: 'ক্যান্ডিডেট দেখুন', ja: '候補者を見る' },
   createCta: { en: 'Create Your CV', bn: 'আপনার CV তৈরি করুন', ja: '履歴書を作成' },
-  pill1: { en: 'Standardized CVs', bn: 'স্ট্যান্ডার্ড সিভি', ja: '標準化された履歴書' },
-  pill2: { en: 'Practical Video Proof', bn: 'বাস্তব কাজের ভিডিও প্রমাণ', ja: '実技動画の証明' },
-  pill3: { en: 'Direct Tensai Support', bn: 'সরাসরি Tensai সহায়তা', ja: 'Tensaiの直接サポート' },
+  badge: { en: 'Overseas Skilled Mobility • Japan, Europe & Global', bn: 'ওভারসিজ দক্ষ কর্মী মোবিলিটি • জাপান, ইউরোপ ও গ্লোবাল', ja: '海外技能モビリティ • 日本・欧州・グローバル' },
+  point1: { en: 'Verified Candidate Data', bn: 'যাচাইকৃত ক্যান্ডিডেট তথ্য', ja: '確認済みの候補者データ' },
+  point2: { en: 'Lifetime CV Access', bn: 'আজীবন CV অ্যাক্সেস', ja: '履歴書の生涯アクセス' },
+  point3: { en: 'Practical Work Videos', bn: 'বাস্তব কাজের ভিডিও', ja: '実技の動画' },
+  point4: { en: 'Direct Tensai Coordination', bn: 'সরাসরি Tensai সমন্বয়', ja: 'Tensaiによる直接調整' },
   searchPh: { en: 'Search by keyword: e.g. Japan, Caregiver, JLPT N4, Welding, CNC, Video...', bn: 'কীওয়ার্ড দিয়ে খুঁজুন: যেমন Japan, Caregiver, JLPT N4, Welding, CNC, Video...', ja: 'キーワード検索：例 Japan, Caregiver, JLPT N4, Welding, CNC, Video...' },
   keywords: { en: 'Keywords:', bn: 'কীওয়ার্ড:', ja: 'キーワード:' },
   all: { en: 'All', bn: 'সব', ja: 'すべて' },
@@ -175,27 +177,36 @@ export default function MobilityCvList() {
   const total = items?.length ?? 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6 overflow-x-hidden">
       {/* Hero */}
       <section className="rounded-3xl bg-[#10294a] text-white p-6 sm:p-8 shadow-lg">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight max-w-3xl">{T(C.heroTitle)}</h1>
-        <p className="mt-3 text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">{T(C.heroSub)}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <a href="#candidates"
-            className="px-5 py-2.5 rounded-xl bg-white text-[#0f172a] hover:bg-sky-50 font-bold text-sm transition">
-            {T(C.browse)}
-          </a>
-          <Link href={ctaHref}
-            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">
-            {T(C.createCta)}
-          </Link>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          {[C.pill1, C.pill2, C.pill3].map((p, idx) => (
-            <span key={idx} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/10 border border-white/15 text-xs sm:text-sm font-bold text-slate-100">
-              <span className="text-emerald-400">✓</span>{T(p)}
-            </span>
-          ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div className="lg:col-span-7">
+            <div className="inline-flex max-w-full items-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-white/10 border border-white/15 text-[10px] sm:text-[11px] leading-snug font-bold uppercase tracking-wide text-slate-100">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />{T(C.badge)}
+            </div>
+            <h1 className="mt-4 text-[22px] sm:text-3xl font-extrabold tracking-tight leading-tight max-w-xl">{T(C.heroTitle)}</h1>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <a href="#candidates"
+                className="px-5 py-2.5 rounded-xl bg-white text-[#0f172a] hover:bg-sky-50 font-bold text-sm transition">
+                {T(C.browse)}
+              </a>
+              <Link href={ctaHref}
+                className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">
+                {T(C.createCta)}
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-5 lg:justify-self-end w-full lg:max-w-sm rounded-2xl bg-white text-slate-800 p-5 shadow">
+            <ul className="space-y-2.5">
+              {[C.point1, C.point2, C.point3, C.point4].map((p, idx) => (
+                <li key={idx} className="flex items-center gap-2.5 text-sm font-bold text-slate-700">
+                  <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-600 text-xs flex items-center justify-center shrink-0">✓</span>
+                  {T(p)}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -259,7 +270,7 @@ export default function MobilityCvList() {
                     </div>
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0">
                         <h3 className="text-base font-extrabold text-slate-900 truncate">
                           <Link href={href} className="hover:text-[#0f4c81]">{item.name ?? '—'}</Link>
@@ -288,7 +299,7 @@ export default function MobilityCvList() {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <span className="flex flex-wrap items-center gap-1.5">
                     {(item.verification === 'checked' || (item.docs ?? 0) > 0)
                       ? <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">✓ {T(C.checked)}</span>
