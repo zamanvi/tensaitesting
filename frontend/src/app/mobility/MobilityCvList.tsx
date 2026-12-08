@@ -3,6 +3,7 @@ import { useLang } from '@/context/LanguageContext';
 import { useAuthStore } from '@/store/authStore';
 import { PUBLIC_API } from '@/lib/publicApi';
 import Link from 'next/link';
+import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 // Public directory of shared CVs (GET /public/mobility). Layout: compact hero, one search bar
@@ -25,6 +26,7 @@ type Item = {
   country: string | null;
   languages: string | null;
   experience?: string | null;
+  has_video?: boolean;
   skills?: string | null;
   photo?: string | null;
   docs?: number;
@@ -36,25 +38,29 @@ const tr = (lang: string, v: Copy) => (lang === 'bn' ? v.bn : lang === 'ja' ? v.
 
 const C = {
   heroTitle: {
-    en: 'Skilled Workers with Checked Documents & Practical Proof',
-    bn: 'যাচাইকৃত কাগজপত্র ও বাস্তব কাজের প্রমাণসহ দক্ষ কর্মী',
-    ja: '確認済み書類と実技の証明を備えた技能労働者',
+    en: 'Hire Verified Skilled Workers with Practical Proof.',
+    bn: 'বাস্তব কাজের প্রমাণসহ যাচাইকৃত দক্ষ কর্মী নিয়োগ করুন।',
+    ja: '実技の証明つきの確認済み技能労働者を採用。',
   },
   heroSub: {
-    en: 'Browse standardized CVs without an account. Candidate contact details stay private; every inquiry is handled directly by Tensai staff.',
-    bn: 'অ্যাকাউন্ট ছাড়াই গোছানো সিভি দেখুন। ক্যান্ডিডেটের যোগাযোগের তথ্য গোপন থাকে; সব ইনকোয়ারি সরাসরি Tensai স্টাফ সামলায়।',
-    ja: 'アカウントなしで標準化された履歴書を閲覧できます。候補者の連絡先は非公開で、すべての問い合わせはTensaiスタッフが直接対応します。',
+    en: 'Browse standardized CVs with checked documents and real work videos. Every inquiry is handled directly by Tensai staff.',
+    bn: 'যাচাইকৃত কাগজপত্র ও বাস্তব কাজের ভিডিওসহ গোছানো সিভি দেখুন। সব ইনকোয়ারি সরাসরি Tensai স্টাফ সামলায়।',
+    ja: '確認済み書類と実技動画つきの標準化された履歴書を閲覧できます。すべての問い合わせはTensaiスタッフが直接対応します。',
   },
   browse: { en: 'Browse Candidates', bn: 'ক্যান্ডিডেট দেখুন', ja: '候補者を見る' },
-  candidateLink: { en: 'Are you a candidate? Create your CV', bn: 'আপনি কি ক্যান্ডিডেট? আপনার CV তৈরি করুন', ja: '候補者の方はこちら：履歴書を作成' },
-  searchPh: { en: 'Search by keyword: trade, country, skill, language or ref', bn: 'কীওয়ার্ড দিয়ে খুঁজুন: ট্রেড, দেশ, দক্ষতা, ভাষা বা রেফারেন্স', ja: 'キーワード検索：職種・国・スキル・言語・参照番号' },
+  createCta: { en: 'Create Your CV', bn: 'আপনার CV তৈরি করুন', ja: '履歴書を作成' },
+  pill1: { en: 'Standardized CVs', bn: 'স্ট্যান্ডার্ড সিভি', ja: '標準化された履歴書' },
+  pill2: { en: 'Practical Video Proof', bn: 'বাস্তব কাজের ভিডিও প্রমাণ', ja: '実技動画の証明' },
+  pill3: { en: 'Direct Tensai Support', bn: 'সরাসরি Tensai সহায়তা', ja: 'Tensaiの直接サポート' },
+  searchPh: { en: 'Search by keyword: e.g. Japan, Caregiver, JLPT N4, Welding, CNC, Video...', bn: 'কীওয়ার্ড দিয়ে খুঁজুন: যেমন Japan, Caregiver, JLPT N4, Welding, CNC, Video...', ja: 'キーワード検索：例 Japan, Caregiver, JLPT N4, Welding, CNC, Video...' },
   keywords: { en: 'Keywords:', bn: 'কীওয়ার্ড:', ja: 'キーワード:' },
   all: { en: 'All', bn: 'সব', ja: 'すべて' },
-  checkedChip: { en: 'Checked items', bn: 'যাচাইকৃত তথ্য', ja: '確認済みあり' },
+  videoChip: { en: 'Video Proof', bn: 'ভিডিও প্রমাণ', ja: '動画の証明' },
   heading: { en: 'Available Candidates', bn: 'উপলব্ধ ক্যান্ডিডেট', ja: '候補者一覧' },
   shortlisted: { en: 'Shortlisted', bn: 'শর্টলিস্ট', ja: '候補リスト' },
   shortlist: { en: 'Shortlist', bn: 'শর্টলিস্ট', ja: '候補に追加' },
   shortlistedOne: { en: 'Shortlisted', bn: 'শর্টলিস্টে আছে', ja: '追加済み' },
+  video: { en: 'Video', bn: 'ভিডিও', ja: '動画' },
   loading: { en: 'Loading CVs…', bn: 'CV লোড হচ্ছে…', ja: '読み込み中…' },
   error: { en: 'CVs could not be loaded. Please try again later.', bn: 'CV লোড করা যায়নি। পরে আবার চেষ্টা করুন।', ja: '履歴書を読み込めませんでした。後でもう一度お試しください。' },
   empty: { en: 'No CVs are shown yet.', bn: 'এখনো কোনো CV দেখানো হচ্ছে না।', ja: 'まだ表示できる履歴書はありません。' },
@@ -66,10 +72,10 @@ const C = {
     ja: 'このページにはレイアウト確認用のサンプルデータがあります。公開前に削除します。',
   },
   sample: { en: 'Sample', bn: 'নমুনা', ja: 'サンプル' },
-  checked: { en: 'Checked items', bn: 'যাচাইকৃত তথ্য', ja: '確認済みあり' },
+  checked: { en: 'Verified Items', bn: 'যাচাইকৃত তথ্য', ja: '確認済み項目' },
   selfReported: { en: 'Self-reported', bn: 'নিজে জানিয়েছেন', ja: '本人申告' },
   docs: { en: 'Docs', bn: 'প্রমাণপত্র', ja: '書類' },
-  exp: { en: 'exp', bn: 'অভিজ্ঞতা', ja: '経験' },
+  exp: { en: 'yrs exp', bn: 'বছরের অভিজ্ঞতা', ja: '年の経験' },
   viewCv: { en: 'View Full CV →', bn: 'সম্পূর্ণ সিভি দেখুন →', ja: '履歴書全文を見る →' },
   disclaimer: {
     en: 'Tensai is a consultancy and technology platform. We do not guarantee jobs or visas. Processing is handled by licensed partner agencies.',
@@ -122,22 +128,11 @@ export default function MobilityCvList() {
     });
   };
 
-  // Keyword chips come from the real candidates, so a new country or trade shows up by itself.
-  const chips = useMemo(() => {
-    const list = items ?? [];
-    const count = new Map<string, number>();
-    const bump = (v: string) => count.set(v, (count.get(v) ?? 0) + 1);
-    list.forEach(i => {
-      (i.country ?? '').split(/[,/]+/).map(s => s.trim()).filter(Boolean).forEach(bump);
-      if (i.job) bump(i.job.trim());
-    });
-    const top = Array.from(count.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, MAX_CHIPS)
-      .map(([k]) => k);
-    return top;
-  }, [items]);
-  const hasChecked = (items ?? []).some(i => i.verification === 'checked' || (i.docs ?? 0) > 0);
+  // Keyword chips as designed. Each one searches the card data for that word; Video Proof
+  // shows candidates that have a practical video (sample cards count as having one).
+  const CHIPS = ['Japan', 'Caregiver', 'Welder', 'CNC', 'JLPT N4'];
+  const hasVideo = (i: Item) => !!i.has_video || (i.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
+  const hay = (i: Item) => [i.name, i.ref, i.job, i.headline, i.country, i.languages, i.skills].map(v => (v ?? '')).join(' ').toLowerCase();
 
   // Language tests such as JLPT N4 or JFT-Basic A2 first, then the first listed skills.
   const tagsFor = (i: Item) => {
@@ -147,18 +142,24 @@ export default function MobilityCvList() {
     return [...certs, ...lang2, ...skills].slice(0, 4);
   };
 
+  // "8", "8 years" or "8 yrs" all read "8 yrs exp"; any other wording is shown as typed.
+  const expText = (v: string) => {
+    const m = v.match(/^\s*(\d{1,2})(?:\s*\+)?\s*(?:years?|yrs?|বছর)?\s*$/i);
+    return m ? `${m[1]} ${T(C.exp)}` : `${v} ${lang === 'en' ? 'exp' : ''}`.trim();
+  };
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (items ?? []).filter(i => {
       if (onlyShortlist && !saved.includes(i.token)) return false;
-      if (chip === '__checked') { if (!(i.verification === 'checked' || (i.docs ?? 0) > 0)) return false; }
+      if (chip === '__video') { if (!hasVideo(i)) return false; }
       else if (chip) {
-        const hay = `${i.country ?? ''},${i.job ?? ''}`.toLowerCase();
-        if (!hay.includes(chip.toLowerCase())) return false;
+        const want = chip === 'Welder' ? ['weld'] : chip === 'Caregiver' ? ['care', 'kaigo'] : [chip.toLowerCase()];
+        if (!want.some(w => hay(i).includes(w))) return false;
       }
       if (!q) return true;
-      return [i.name, i.ref, i.job, i.headline, i.country, i.languages, i.skills]
-        .some(v => (v ?? '').toLowerCase().includes(q));
+      if (q === 'video') return hasVideo(i);
+      return hay(i).includes(q);
     });
   }, [items, query, chip, onlyShortlist, saved]);
 
@@ -168,17 +169,25 @@ export default function MobilityCvList() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Hero */}
-      <section className="rounded-3xl bg-[#0f2a4a] text-white p-6 sm:p-9 shadow-lg">
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight max-w-3xl">{T(C.heroTitle)}</h1>
+      <section className="rounded-3xl bg-[#10294a] text-white p-6 sm:p-8 shadow-lg">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight max-w-3xl">{T(C.heroTitle)}</h1>
         <p className="mt-3 text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">{T(C.heroSub)}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <a href="#candidates"
-            className="px-5 py-2.5 rounded-xl bg-white text-[#0f172a] hover:bg-sky-50 font-bold text-sm shadow transition">
+            className="px-5 py-2.5 rounded-xl bg-white text-[#0f172a] hover:bg-sky-50 font-bold text-sm transition">
             {T(C.browse)}
           </a>
-          <Link href={ctaHref} className="text-xs sm:text-sm font-semibold text-sky-200 hover:text-white underline underline-offset-4">
-            {T(C.candidateLink)}
+          <Link href={ctaHref}
+            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">
+            {T(C.createCta)}
           </Link>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          {[C.pill1, C.pill2, C.pill3].map((p, idx) => (
+            <span key={idx} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/10 border border-white/15 text-xs sm:text-sm font-bold text-slate-100">
+              <span className="text-emerald-400">✓</span>{T(p)}
+            </span>
+          ))}
         </div>
       </section>
 
@@ -192,9 +201,9 @@ export default function MobilityCvList() {
           </div>
           <div className="px-4 sm:px-5 pb-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
             <span className="text-[11px] font-bold text-slate-400 mr-1">{T(C.keywords)}</span>
-            {[{ key: '', label: T(C.all) }, ...chips.map(c => ({ key: c, label: c })), ...(hasChecked ? [{ key: '__checked', label: T(C.checkedChip) }] : [])].map(p => (
+            {[{ key: '', label: T(C.all) }, ...CHIPS.map(c => ({ key: c, label: c })), { key: '__video', label: T(C.videoChip) }].map(p => (
               <button key={p.key || 'all'} type="button" onClick={() => setChip(p.key)} aria-pressed={chip === p.key}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${chip === p.key ? 'bg-[#0f2a4a] text-white border-[#0f2a4a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#0f2a4a]/50'}`}>
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${chip === p.key ? 'bg-[#10294a] text-white border-[#10294a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#10294a]/50'}`}>
                 {p.label}
               </button>
             ))}
@@ -209,7 +218,7 @@ export default function MobilityCvList() {
         </h2>
         {items !== null && total > 0 && (
           <button type="button" onClick={() => setOnlyShortlist(v => !v)} aria-pressed={onlyShortlist}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${onlyShortlist ? 'bg-[#0f2a4a] text-white border-[#0f2a4a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#0f2a4a]/50'}`}>
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${onlyShortlist ? 'bg-[#10294a] text-white border-[#10294a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#10294a]/50'}`}>
             {T(C.shortlisted)} ({saved.filter(t => (items ?? []).some(i => i.token === t)).length})
           </button>
         )}
@@ -235,7 +244,7 @@ export default function MobilityCvList() {
             const initial = (item.name ?? '?').trim().charAt(0).toUpperCase() || '?';
             return (
               <article key={item.token}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-[#0f2a4a]/40 p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                className="bg-white rounded-2xl border border-slate-200 hover:border-[#10294a]/40 p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <Link href={href} aria-label={item.name ?? ''} className="shrink-0">
                     <div className="w-14 h-14 rounded-full border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center text-lg font-extrabold text-slate-500">
@@ -248,19 +257,18 @@ export default function MobilityCvList() {
                         <h3 className="text-base font-extrabold text-slate-900 truncate">
                           <Link href={href} className="hover:text-[#0f4c81]">{item.name ?? '—'}</Link>
                         </h3>
-                        {(item.job || item.headline) && <div className="text-xs font-bold text-slate-700 mt-0.5">{item.job ?? item.headline}</div>}
+                        {(item.job || item.headline) && <div className="text-sm font-bold text-slate-800 mt-0.5">{item.job ?? item.headline}</div>}
                       </div>
                       <button type="button" onClick={() => toggleSaved(item.token)} aria-pressed={isSaved}
-                        className={`shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${isSaved ? 'bg-[#0f2a4a] text-white border-[#0f2a4a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#0f2a4a]/50'}`}>
-                        {isSaved ? `✓ ${T(C.shortlistedOne)}` : `+ ${T(C.shortlist)}`}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${isSaved ? 'bg-[#10294a] text-white border-[#10294a]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#10294a]/50'}`}>
+                        {isSaved ? <BookmarkCheck className="w-3.5 h-3.5" aria-hidden="true" /> : <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />}
+                        {isSaved ? T(C.shortlistedOne) : T(C.shortlist)}
                       </button>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
-                      {item.country && <strong className="text-slate-700">{item.country}</strong>}
-                      {item.country && item.experience && <span aria-hidden="true">•</span>}
-                      {item.experience && <span>{item.experience} {T(C.exp)}</span>}
-                      {item.ref && <><span aria-hidden="true">•</span><span className="text-slate-400">{item.ref}</span></>}
-                      {isSample && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">{T(C.sample)}</span>}
+                      {item.country && <strong className="text-slate-900">{item.country}</strong>}
+                      {item.country && item.experience && <span aria-hidden="true" className="text-slate-300">•</span>}
+                      {item.experience && <span>{expText(item.experience)}</span>}
                     </div>
                   </div>
                 </div>
@@ -268,21 +276,21 @@ export default function MobilityCvList() {
                 {tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {tags.map(t => (
-                      <span key={t} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">{t}</span>
+                      <span key={t} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">{t}</span>
                     ))}
                   </div>
                 )}
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    {item.verification === 'checked'
+                    {(item.verification === 'checked' || (item.docs ?? 0) > 0)
                       ? <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">✓ {T(C.checked)}</span>
                       : <span className="text-[11px] font-semibold text-slate-500">{T(C.selfReported)}</span>}
-                    {(item.docs ?? 0) > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">{T(C.docs)} {item.docs}</span>
+                    {hasVideo(item) && (
+                      <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-semibold">{T(C.video)}</span>
                     )}
                   </span>
-                  <Link href={href} className="px-3.5 py-2 rounded-xl bg-[#0f2a4a] hover:bg-[#0c2038] text-white text-xs font-bold transition">
+                  <Link href={href} className="px-3.5 py-2 rounded-xl bg-[#10294a] hover:bg-[#0c203a] text-white text-xs font-bold transition">
                     {T(C.viewCv)}
                   </Link>
                 </div>
