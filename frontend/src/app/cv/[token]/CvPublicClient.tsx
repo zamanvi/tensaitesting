@@ -45,12 +45,6 @@ const FALLBACK_DEST: Dest = {
 const C = {
   ribbonSub: { en: 'Structured employer decision CV & practical proof', bn: 'এমপ্লয়ার ডিসিশন সিভি ও বাস্তব কাজের প্রমাণ', ja: '雇用主向け履歴書と実技の証明' },
   publicCv: { en: 'Public CV', bn: 'পাবলিক সিভি', ja: '公開履歴書' },
-  compliance: {
-    en: 'Tensai is a consultancy and technology platform. No job or visa guarantee; processing handled via licensed partner agencies.',
-    bn: 'Tensai একটি কনসালটেন্সি ও টেকনোলজি প্ল্যাটফর্ম। চাকরি বা ভিসার গ্যারান্টি নেই; লাইসেন্সপ্রাপ্ত পার্টনার এজেন্সির মাধ্যমে প্রসেসিং হয়।',
-    ja: 'Tensaiは相談・技術プラットフォームです。就職やビザを保証しません。手続きは認可を受けた提携機関が行います。',
-  },
-  outsideHint: { en: 'Controls and videos stay outside the printable CV', bn: 'অ্যাকশন বাটন ও ভিডিও মূল সিভির বাইরে থাকে', ja: '操作ボタンと動画は印刷される履歴書の外に置かれます' },
   standard: { en: 'CV format for:', bn: 'সিভি ফরম্যাট (দেশ):', ja: '対象国:' },
   omitted: { en: 'format: photo and age omitted', bn: 'ফরম্যাট: ছবি ও বয়স বাদ', ja: '形式: 写真と年齢は非表示' },
   share: { en: 'Share link', bn: 'লিংক শেয়ার', ja: 'リンクを共有' },
@@ -234,12 +228,6 @@ export default function CvPublicClient({ token }: { token: string }) {
               className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700">
               {langName}
             </button>
-          </div>
-        </div>
-        <div className="bg-amber-50/90 border-t border-amber-200/80 px-4 sm:px-6 py-1.5 text-[11px] text-amber-900">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-wrap">
-            <span>{T(C.compliance)}</span>
-            <span className="font-bold text-amber-800">{T(C.outsideHint)}</span>
           </div>
         </div>
       </header>
