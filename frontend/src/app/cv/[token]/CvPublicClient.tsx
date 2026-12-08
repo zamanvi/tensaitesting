@@ -52,7 +52,6 @@ const C = {
   },
   outsideHint: { en: 'Controls and videos stay outside the printable CV', bn: 'অ্যাকশন বাটন ও ভিডিও মূল সিভির বাইরে থাকে', ja: '操作ボタンと動画は印刷される履歴書の外に置かれます' },
   standard: { en: 'CV format for:', bn: 'সিভি ফরম্যাট (দেশ):', ja: '対象国:' },
-  paper: { en: 'Paper:', bn: 'কাগজ:', ja: '用紙:' },
   omitted: { en: 'format: photo and age omitted', bn: 'ফরম্যাট: ছবি ও বয়স বাদ', ja: '形式: 写真と年齢は非表示' },
   share: { en: 'Share link', bn: 'লিংক শেয়ার', ja: 'リンクを共有' },
   shareDone: { en: 'Link copied', bn: 'লিংক কপি হয়েছে', ja: 'リンクをコピーしました' },
@@ -117,7 +116,6 @@ export default function CvPublicClient({ token }: { token: string }) {
   const [state, setState] = useState<'loading' | 'ok' | 'gone'>('loading');
   const [contact, setContact] = useState<Contact>({});
   const [destCode, setDestCode] = useState<string | null>(null);
-  const [paperKey, setPaperKey] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [qrSrc, setQrSrc] = useState<string | null>(null);
 
@@ -176,7 +174,7 @@ export default function CvPublicClient({ token }: { token: string }) {
     byKey.available_from ? `${T(C.availability)}: ${byKey.available_from}` : '',
   ].filter(Boolean) as string[];
 
-  const paper = PAPERS[paperKey ?? dest.paper] ?? PAPERS.a4;
+  const paper = PAPERS[dest.paper] ?? PAPERS.a4;
   const destName = tr(lang, dest.name);
   const std = { label: `${destName} — ${paper.label}`, short: paper.short, css: paper.css, width: paper.width, photo: !hidden.has('photo') };
   const chosenNames = cv?.destinations_chosen ? (cv.destinations ?? []).map(d => tr(lang, d.name)).join(', ') : '';
@@ -252,19 +250,12 @@ export default function CvPublicClient({ token }: { token: string }) {
             {dests.length > 1 && (
               <label className="flex items-center gap-1.5 bg-white border border-[#0f4c81]/30 rounded-xl px-3 py-1.5">
                 <span className="text-xs font-semibold text-slate-500">{T(C.standard)}</span>
-                <select value={dest.code} onChange={e => { setDestCode(e.target.value); setPaperKey(null); }}
+                <select value={dest.code} onChange={e => { setDestCode(e.target.value); }}
                   className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
                   {dests.map(d => <option key={d.code} value={d.code}>{tr(lang, d.name)}</option>)}
                 </select>
               </label>
             )}
-            <label className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
-              <span className="text-xs font-semibold text-slate-500">{T(C.paper)}</span>
-              <select value={paperKey ?? dest.paper} onChange={e => setPaperKey(e.target.value)}
-                className="text-xs font-extrabold text-[#092c4c] bg-transparent focus:outline-none cursor-pointer">
-                {Object.keys(PAPERS).map(k => <option key={k} value={k}>{PAPERS[k].label}</option>)}
-              </select>
-            </label>
             <button type="button" onClick={onShare}
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
               {shared ? T(C.shareDone) : T(C.share)}
