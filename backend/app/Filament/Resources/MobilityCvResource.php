@@ -59,7 +59,8 @@ class MobilityCvResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where(fn (Builder $q) => $q->whereNotNull('sent_at')->orWhereNotNull('cv_submitted_at'))
-            ->with(['candidate', 'application']);
+            ->with(['candidate', 'application'])
+            ->withCount('inquiries');
     }
 
     private static function answer(CvAccess $record, string $key, ?string $fallback = null): ?string
@@ -99,6 +100,13 @@ class MobilityCvResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('inquiries_count')
+                    ->label('Inquiries')
+                    ->badge()
+                    ->color(fn ($state) => $state > 0 ? 'success' : 'gray')
+                    ->sortable()
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('candidate.code')
                     ->label('Ref')
                     ->searchable()

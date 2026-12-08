@@ -113,6 +113,9 @@ export default function CvPublicClient({ token }: { token: string }) {
   const [contact, setContact] = useState<Contact>({});
   const [destCode, setDestCode] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
+  // One short code per visit. It goes into the WhatsApp message and is logged when Contact is
+  // tapped, so staff can find which CV the message is about without asking the employer.
+  const [inquiryCode] = useState(() => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''));
   const [qrSrc, setQrSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -196,6 +199,23 @@ export default function CvPublicClient({ token }: { token: string }) {
     return () => { live = false; };
   }, [state, cvUrl]);
 
+  const logInquiry = () => {
+    try {
+      fetch(`${PUBLIC_API}/public/cv/${encodeURIComponent(token)}/inquiry`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ code: inquiryCode, lang, format: dest.code }).toString(),
+      }).catch(() => {});
+    } catch { /* the WhatsApp message still carries the CV ID */ }
+  };
+  const waText = [
+    `Hello Tensai, I want to know more about CV ${cv?.ref ?? ''}${cv?.headline ? ` (${cv.headline})` : ''}.`,
+    `CV link: ${cvUrl}`,
+    `Inquiry code: ${inquiryCode}`,
+    'My name and company: ',
+  ].join('\n');
+
   const onShare = () => {
     if (!cvUrl) return;
     navigator.clipboard?.writeText(cvUrl).catch(() => {});
@@ -259,7 +279,8 @@ export default function CvPublicClient({ token }: { token: string }) {
               {T(C.print)} ({std.short})
             </button>
             {wa ? (
-              <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`CV reference ${cv?.ref ?? ''}`)}`}
+              <a href={`https://wa.me/${wa}?text=${encodeURIComponent(waText)}`}
+                onClick={logInquiry}
                 target="_blank" rel="noopener noreferrer"
                 className="px-4 py-2 rounded-xl bg-[#0f4c81] hover:bg-[#0c3b64] text-white text-xs font-bold">
                 {T(C.contact)}

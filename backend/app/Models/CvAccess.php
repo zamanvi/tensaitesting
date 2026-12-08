@@ -48,6 +48,11 @@ class CvAccess extends Model
         return $this->hasMany(CvItemCheck::class, 'cv_access_id');
     }
 
+    public function inquiries(): HasMany
+    {
+        return $this->hasMany(CvInquiry::class, 'cv_access_id');
+    }
+
     public function proofs(): HasMany
     {
         return $this->hasMany(CvProof::class, 'cv_access_id')->orderBy('id');

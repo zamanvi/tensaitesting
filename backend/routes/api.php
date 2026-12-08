@@ -36,6 +36,8 @@ use Illuminate\Support\Facades\Route;
 // Shareable CV link (switched on by staff, only with the person's consent).
 Route::get('/public/cv/{token}', [\App\Http\Controllers\Api\PublicCvController::class, 'show'])
     ->middleware('throttle:60,1,public-cv');
+Route::post('/public/cv/{token}/inquiry', [\App\Http\Controllers\Api\PublicCvController::class, 'inquiry'])
+    ->middleware('throttle:30,1,public-cv-inquiry');
 Route::get('/public/docs/{docsToken}', [\App\Http\Controllers\Api\PublicCvController::class, 'docs'])
     ->middleware('throttle:60,1,public-cv');
 Route::get('/public/mobility', [PublicMobilityController::class, 'index'])->middleware('throttle:60,1,public-mobility');
