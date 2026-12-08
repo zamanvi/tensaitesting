@@ -47,6 +47,8 @@ const C = {
   publicCv: { en: 'Public CV', bn: 'পাবলিক সিভি', ja: '公開履歴書' },
   standard: { en: 'CV format for:', bn: 'সিভি ফরম্যাট (দেশ):', ja: '対象国:' },
   omitted: { en: 'format: photo and age omitted', bn: 'ফরম্যাট: ছবি ও বয়স বাদ', ja: '形式: 写真と年齢は非表示' },
+  back: { en: 'All candidates', bn: 'সব প্রার্থী', ja: '候補者一覧' },
+  home: { en: 'Tensai home', bn: 'Tensai হোম', ja: 'Tensai ホーム' },
   share: { en: 'Share link', bn: 'লিংক শেয়ার', ja: 'リンクを共有' },
   shareDone: { en: 'Link copied', bn: 'লিংক কপি হয়েছে', ja: 'リンクをコピーしました' },
   docs: { en: 'Documents', bn: 'প্রমাণপত্র', ja: '証明書' },
@@ -208,15 +210,15 @@ export default function CvPublicClient({ token }: { token: string }) {
 
       <header className="no-print bg-white/95 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0f4c81] text-white font-extrabold text-lg flex items-center justify-center shadow-sm">T</div>
+          <a href="/" aria-label={T(C.home)} title={T(C.home)} className="flex items-center gap-3 hover:opacity-90 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#0f4c81] shrink-0 text-white font-extrabold text-lg flex items-center justify-center shadow-sm">T</div>
             <div>
               <div className="text-sm sm:text-base font-extrabold tracking-tight text-[#092c4c] leading-none">
                 TENSAI MOBILITY <span className="text-[#0f4c81]">• CANDIDATE PROFILE</span>
               </div>
               <div className="text-[11px] font-semibold text-slate-500 mt-1">{T(C.ribbonSub)}</div>
             </div>
-          </div>
+          </a>
           <div className="flex items-center gap-2 sm:gap-3">
             {state === 'ok' && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
@@ -235,6 +237,10 @@ export default function CvPublicClient({ token }: { token: string }) {
       {state === 'ok' && (
         <div className="no-print bg-slate-50 border-b border-slate-200/90 px-4 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
+            <a href="/mobility"
+              className="px-3 py-2 rounded-xl text-xs font-bold text-[#0f4c81] hover:bg-white border border-transparent hover:border-slate-200">
+              ← {T(C.back)}
+            </a>
             {dests.length > 1 && (
               <label className="flex items-center gap-1.5 bg-white border border-[#0f4c81]/30 rounded-xl px-3 py-1.5">
                 <span className="text-xs font-semibold text-slate-500">{T(C.standard)}</span>
@@ -272,6 +278,10 @@ export default function CvPublicClient({ token }: { token: string }) {
           <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
             <p className="text-base font-semibold text-slate-900">{T(C.goneTitle)}</p>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">{T(C.goneBody)}</p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <a href="/mobility" className="px-4 py-2 rounded-xl bg-[#0f4c81] hover:bg-[#0c3b64] text-white text-xs font-bold">{T(C.back)}</a>
+              <a href="/" className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">{T(C.home)}</a>
+            </div>
           </div>
         )}
 
@@ -285,11 +295,11 @@ export default function CvPublicClient({ token }: { token: string }) {
             <article className="print-sheet bg-white rounded-2xl border border-slate-300/90 shadow-lg overflow-hidden">
               <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12">
                 {/* Left sidebar */}
-                <aside className="md:col-span-4 print:col-span-4 bg-slate-100/90 border-b md:border-b-0 md:border-r print:border-b-0 print:border-r border-slate-200/90 flex print:bg-slate-100">
+                <aside className="order-2 md:order-1 print:order-1 md:col-span-4 print:col-span-4 bg-slate-100/90 border-t md:border-t-0 md:border-r print:border-t-0 print:border-r border-slate-200/90 flex print:bg-slate-100">
                   <div className="w-2.5 bg-[#092c4c] shrink-0" />
                   <div className="flex-1 p-5 sm:p-6 space-y-5">
                     {std.photo && (
-                      <div className="flex flex-col items-center text-center pt-1 pb-2 border-b border-slate-200/90">
+                      <div className="hidden md:flex print:flex flex-col items-center text-center pt-1 pb-2 border-b border-slate-200/90">
                         <div className="w-28 h-28 rounded-full p-1 bg-white border-2 border-[#0f4c81] shadow-sm flex items-center justify-center text-[11px] text-slate-500 text-center">
                           {cv.photo ? <img src={cv.photo} alt="" className="w-full h-full rounded-full object-cover" /> : (isSample ? T(C.samplePhoto) : T(C.noPhoto))}
                         </div>
@@ -352,9 +362,12 @@ export default function CvPublicClient({ token }: { token: string }) {
                 </aside>
 
                 {/* Right main column */}
-                <div className="md:col-span-8 print:col-span-8 bg-white p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div className="order-1 md:order-2 print:order-2 md:col-span-8 print:col-span-8 bg-white p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="space-y-6">
                     <header className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-5 space-y-1.5">
+                      {std.photo && cv.photo && (
+                        <img src={cv.photo} alt="" className="md:hidden print:hidden w-16 h-16 rounded-full border-2 border-[#0f4c81] object-cover mb-1" />
+                      )}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 uppercase">{dash(cv.name ?? undefined)}</h1>
                         <span className="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">{std.short}</span>
@@ -443,7 +456,7 @@ export default function CvPublicClient({ token }: { token: string }) {
             </article>
 
             {/* Practical video proof sits outside the printable sheet */}
-            <section className="no-print bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <section className="no-print bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4 overflow-hidden">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0f4c81]">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -451,7 +464,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                 </div>
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900">{T(C.videoTitle)}</h2>
               </div>
-              <div className="rounded-xl bg-slate-900 min-h-[160px] flex items-center justify-center p-4 text-center text-xs text-slate-300">
+              <div className="w-full aspect-video rounded-xl bg-slate-900 flex items-center justify-center p-4 text-center text-xs sm:text-sm text-slate-300">
                 {isSample ? T(C.videoSample) : T(C.videoNone)}
               </div>
             </section>
