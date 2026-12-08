@@ -17,7 +17,7 @@ interface PublicCv {
   summary: string | null;
   sections: Section[];
 }
-interface Contact { support_whatsapp?: string; cv_whatsapp?: string; support_email?: string }
+interface Contact { support_whatsapp?: string; cv_whatsapp?: string; cv_employer_whatsapp?: string; support_email?: string }
 
 // Records whose reference starts with SAMPLE_REF_PREFIX are placeholder data for layout
 // checks; they are removed from admin before go-live.
@@ -178,7 +178,7 @@ export default function CvPublicClient({ token }: { token: string }) {
   const std = { label: `${destName} — ${paper.label}`, short: paper.short, css: paper.css, width: paper.width, photo: !hidden.has('photo') };
   const chosenNames = cv?.destinations_chosen ? (cv.destinations ?? []).map(d => tr(lang, d.name)).join(', ') : '';
   const isSample = (cv?.ref ?? '').startsWith(SAMPLE_REF_PREFIX);
-  const wa = (contact.cv_whatsapp || contact.support_whatsapp || '').replace(/\D+/g, '');
+  const wa = (contact.cv_employer_whatsapp || contact.cv_whatsapp || contact.support_whatsapp || '').replace(/\D+/g, '');
   const cvUrl = typeof window !== 'undefined' ? window.location.href : '';
   const langName = lang === 'ja' ? '日本語' : lang === 'bn' ? 'বাংলা' : 'English';
   const dash = (v?: string) => v || '—';

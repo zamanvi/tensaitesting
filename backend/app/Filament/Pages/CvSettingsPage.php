@@ -22,6 +22,10 @@ class CvSettingsPage extends Page
     public string $cv_hold_notice_en = '';
     public string $cv_hold_notice_bn = '';
 
+    // WhatsApp number behind "Contact via Tensai" on every public CV (employers).
+    // Empty = falls back to the My CV number, then the general support number.
+    public string $cv_employer_whatsapp = '';
+
     // Free-text rules staff maintain. Keys are the setting keys without the prefix.
     public const RULE_FIELDS = [
         'country_formats'     => ['label' => 'Country formats (Japan, US, EU)', 'default' =>
@@ -48,6 +52,8 @@ class CvSettingsPage extends Page
         $this->cv_hold_notice_en = Setting::get('cv_hold_notice_en', 'Your profile is on hold. Please contact the Tensai admin team.');
         $this->cv_hold_notice_bn = Setting::get('cv_hold_notice_bn', 'আপনার প্রোফাইল হোল্ডে আছে। অনুগ্রহ করে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।');
 
+        $this->cv_employer_whatsapp = Setting::get('cv_employer_whatsapp', '');
+
         foreach (self::RULE_FIELDS as $key => $field) {
             $this->rules[$key] = Setting::get('cv_rule_' . $key, $field['default']);
         }
@@ -55,12 +61,21 @@ class CvSettingsPage extends Page
 
     protected function getViewData(): array
     {
-        return ['fields' => self::RULE_FIELDS];
+        // The number employers will really reach, after the fallbacks.
+        $effective = preg_replace('/\D+/', '', (string) $this->cv_employer_whatsapp)
+            ?: preg_replace('/\D+/', '', (string) Setting::get('cv_whatsapp', ''))
+            ?: preg_replace('/\D+/', '', (string) Setting::get('support_whatsapp', ''));
+
+        return ['fields' => self::RULE_FIELDS, 'effectiveWhatsapp' => $effective];
     }
 
     public function save(): void
     {
-        $rules = ['cv_hold_notice_en' => 'required|string|max:300', 'cv_hold_notice_bn' => 'required|string|max:300'];
+        $rules = [
+            'cv_hold_notice_en'    => 'required|string|max:300',
+            'cv_hold_notice_bn'    => 'required|string|max:300',
+            'cv_employer_whatsapp' => ['nullable', 'string', 'max:25', 'regex:/^\+?[0-9 \-]{8,25}$/'],
+        ];
         foreach (array_keys(self::RULE_FIELDS) as $key) {
             $rules['rules.' . $key] = 'required|string|max:3000';
         }
@@ -68,6 +83,7 @@ class CvSettingsPage extends Page
 
         Setting::set('cv_hold_notice_en', trim($this->cv_hold_notice_en));
         Setting::set('cv_hold_notice_bn', trim($this->cv_hold_notice_bn));
+        Setting::set('cv_employer_whatsapp', preg_replace('/\D+/', '', (string) $this->cv_employer_whatsapp));
         foreach (array_keys(self::RULE_FIELDS) as $key) {
             Setting::set('cv_rule_' . $key, trim($this->rules[$key]));
         }
