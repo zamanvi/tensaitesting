@@ -288,7 +288,7 @@ class MobilityCvResource extends Resource
                     ->color('info')
                     ->visible(fn (CvAccess $r) => $r->application_id !== null)
                     ->modalHeading('Verify this CV')
-                    ->modalDescription('Tick only what you have checked. A changed answer loses its tick by itself.')
+                    ->modalDescription('Tick only what you have checked. A changed answer loses its tick by itself. The note under each item is only a quick pre-check: Fast-Track Ready means nothing odd was found, Check Needed means look closer.')
                     ->modalWidth('3xl')
                     ->form(function (CvAccess $record) {
                         $checks = $record->itemChecks()->pluck('field_key')->all();
@@ -307,16 +307,21 @@ class MobilityCvResource extends Resource
                             if (! $labels->has($key) || trim((string) $labels->get($key)) === '') {
                                 continue;
                             }
+                            [$flag, $why] = \App\Support\CvPreCheck::answer((string) $labels->get($key));
                             $fields[] = Forms\Components\Toggle::make('item_' . $key)
                                 ->label(($questions[$key] ?? $key) . ': ' . \Illuminate\Support\Str::limit((string) $labels->get($key), 90))
+                                ->helperText(\App\Support\CvPreCheck::label($flag, $why))
                                 ->default(in_array($key, $checks, true));
                         }
+                        $allUrls = $record->proofs->pluck('url')->map(fn ($u) => trim((string) $u))->all();
                         foreach ($record->proofs as $proof) {
+                            [$flag, $why] = \App\Support\CvPreCheck::proof($proof, $allUrls);
                             $fields[] = Forms\Components\Placeholder::make('proof_link_' . $proof->id)
                                 ->label($proof->title)
                                 ->content(new HtmlString('<a href="' . e($proof->url) . '" target="_blank" rel="noopener" class="underline text-primary-600">Open link</a>'));
                             $fields[] = Forms\Components\Toggle::make('proof_' . $proof->id)
                                 ->label('Checked: ' . $proof->title)
+                                ->helperText(\App\Support\CvPreCheck::label($flag, $why))
                                 ->default($proof->checked_at !== null);
                         }
 
