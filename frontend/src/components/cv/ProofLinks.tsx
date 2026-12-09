@@ -21,7 +21,7 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
     onSuccess: (data) => { setErr(''); setTitle(''); setUrl(''); qc.setQueryData(['student-cv'], data); },
     onError: (e: unknown) => {
       const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setErr(msg ?? t('Could not add the link. Check the title and link.', 'লিংক যোগ করা যায়নি। শিরোনাম ও লিংক দেখুন।', 'লিংক যোগ করা যায়নি। শিরোনাম ও লিংক দেখুন।'));
+      setErr(msg ?? t('Could not add the link. Check the title and link.', 'Could not add the link. Check the title and link.', 'লিংক যোগ করা যায়নি। শিরোনাম ও লিংক দেখুন।'));
     },
   });
 
@@ -44,7 +44,7 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-base font-bold text-slate-900">{t('Proof links', 'প্রমাণপত্রের লিংক', 'প্রমাণপত্রের লিংক')}</h2>
+        <h2 className="text-base font-bold text-slate-900">{t('Proof links', 'Proof links', 'প্রমাণপত্রের লিংক')}</h2>
         <p className="text-xs text-slate-500 leading-relaxed">
           {t(
             'Upload your certificate or letter to your Google Drive, set sharing to "Anyone with the link can view", then paste the link here with a title. Tensai checks each link before it is shown.',
@@ -92,12 +92,12 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
 
       <form onSubmit={e => { e.preventDefault(); add.mutate(); }} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
         <input className={input} value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required
-          placeholder={t('Title, e.g. JLPT N4 certificate', 'শিরোনাম, যেমন JLPT N4 সার্টিফিকেট', 'শিরোনাম, যেমন JLPT N4 সার্টিফিকেট')} />
+          placeholder={t('Title, e.g. JLPT N4 certificate', 'Title, e.g. JLPT N4 certificate', 'শিরোনাম, যেমন JLPT N4 সার্টিফিকেট')} />
         <input className={input} value={url} onChange={e => setUrl(e.target.value)} type="url" required
           placeholder="https://drive.google.com/..." />
         <button type="submit" disabled={add.isPending}
           className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-          {t('Add link', 'লিংক যোগ করুন', 'লিংক যোগ করুন')}
+          {t('Add link', 'Add link', 'লিংক যোগ করুন')}
         </button>
       </form>
       {err && <p role="alert" className="text-xs text-rose-700">{err}</p>}

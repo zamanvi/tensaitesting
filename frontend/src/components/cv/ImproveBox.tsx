@@ -20,8 +20,12 @@ export default function ImproveBox({ fieldKey, text, disabled, onApply }: {
       const r = await api.post('/student/cv/improve', { field_key: fieldKey, text });
       setSuggestion(String(r.data?.suggestion ?? ''));
     } catch (e: unknown) {
-      const m = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setMsg(m ?? t('Could not get a suggestion. Please try again.', '提案を取得できませんでした。', 'সাজেশন পাওয়া যায়নি। আবার চেষ্টা করুন।'));
+      const st = (e as { response?: { status?: number } })?.response?.status;
+      setMsg(
+        st === 503 ? t('AI suggestions are not available right now.', 'AIの提案は現在利用できません。', 'এই মুহূর্তে AI সাজেশন পাওয়া যাচ্ছে না।')
+        : st === 429 ? t("You have used today's 10 suggestions. Please try again tomorrow.", '本日の10回分の提案を使い切りました。明日もう一度お試しください。', 'আজকের ১০টি সাজেশন শেষ। কাল আবার চেষ্টা করুন।')
+        : st === 422 ? t('No safe suggestion this time. Your text is fine as it is, or try again.', '今回は安全な提案がありません。このままで問題ないか、もう一度お試しください。', 'এবার নিরাপদ কোনো সাজেশন নেই। আপনার লেখা এভাবেই ঠিক আছে, অথবা আবার চেষ্টা করুন।')
+        : t('Could not get a suggestion. Please try again.', '提案を取得できませんでした。もう一度お試しください。', 'সাজেশন পাওয়া যায়নি। আবার চেষ্টা করুন।'));
     } finally { setBusy(false); }
   }
 
