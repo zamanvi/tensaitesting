@@ -58,8 +58,10 @@ class CvInquiryResource extends Resource
                 Tables\Columns\TextColumn::make('cvAccess.application.student_name')
                     ->label('Candidate')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('format')->label('Country format')->placeholder('—')->toggleable(),
-                Tables\Columns\TextColumn::make('lang')->label('Language')->placeholder('—')->toggleable(),
+                Tables\Columns\TextColumn::make('format')->label('Country format')->placeholder('—')->toggleable()
+                    ->getStateUsing(fn (CvInquiry $r) => $r->format ? (\App\Models\CvDestination::namesFor($r->format) ?: $r->format) : null),
+                Tables\Columns\TextColumn::make('lang')->label('Language')->placeholder('—')->toggleable()
+                    ->getStateUsing(fn (CvInquiry $r) => $r->lang ? (['en' => 'English', 'bn' => 'Bangla', 'ja' => 'Japanese'][$r->lang] ?? $r->lang) : null),
                 Tables\Columns\TextColumn::make('created_at')->label('Tapped')->since()->sortable()
                     ->tooltip(fn (CvInquiry $r) => $r->created_at?->format('d M Y H:i')),
             ])

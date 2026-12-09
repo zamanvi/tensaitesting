@@ -168,11 +168,11 @@ class MobilityCvResource extends Resource
                     ->label('Stage')
                     ->placeholder('All')
                     ->options(['review' => 'Waiting review', 'approved' => 'Approved'])
-                    ->query(function (Builder $q, array $data) {
+                    ->query(function (Builder $query, array $data) {
                         return match ($data['value'] ?? null) {
-                            'review'   => $q->whereNull('sent_at')->whereNotNull('cv_submitted_at'),
-                            'approved' => $q->whereNotNull('sent_at'),
-                            default    => $q,
+                            'review'   => $query->whereNull('sent_at')->whereNotNull('cv_submitted_at'),
+                            'approved' => $query->whereNotNull('sent_at'),
+                            default    => $query,
                         };
                     }),
 
@@ -180,16 +180,16 @@ class MobilityCvResource extends Resource
                     ->label('Visibility')
                     ->placeholder('All')
                     ->options(['public' => 'Public', 'on_hold' => 'On hold', 'private' => 'Private'])
-                    ->query(function (Builder $q, array $data) {
+                    ->query(function (Builder $query, array $data) {
                         return match ($data['value'] ?? null) {
-                            'public'  => $q->where('status', 'active')->where('public_enabled', true)
+                            'public'  => $query->where('status', 'active')->where('public_enabled', true)
                                 ->whereNotNull('sent_at')
                                 ->whereNotNull('share_consent_at')->whereNotNull('public_token'),
-                            'on_hold' => $q->where('status', 'paused'),
-                            'private' => $q->whereNotNull('sent_at')->where('status', 'active')
+                            'on_hold' => $query->where('status', 'paused'),
+                            'private' => $query->whereNotNull('sent_at')->where('status', 'active')
                                 ->where(fn ($w) => $w->where('public_enabled', false)
                                     ->orWhereNull('share_consent_at')->orWhereNull('public_token')),
-                            default   => $q,
+                            default   => $query,
                         };
                     }),
 
@@ -197,13 +197,13 @@ class MobilityCvResource extends Resource
                     ->label('Country')
                     ->placeholder('All')
                     ->options(collect(self::COUNTRY_FILTERS)->map(fn ($c) => $c['label'])->all())
-                    ->query(function (Builder $q, array $data) {
+                    ->query(function (Builder $query, array $data) {
                         $key = $data['value'] ?? null;
                         if (! isset(self::COUNTRY_FILTERS[$key])) {
-                            return $q;
+                            return $query;
                         }
 
-                        return $q->whereHas('application', fn (Builder $a) => $a->where(function (Builder $w) use ($key) {
+                        return $query->whereHas('application', fn (Builder $a) => $a->where(function (Builder $w) use ($key) {
                             foreach (self::COUNTRY_FILTERS[$key]['codes'] as $code) {
                                 $w->orWhere('form_data->cv_destinations', 'like', '%' . $code . '%');
                             }
