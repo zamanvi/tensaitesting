@@ -278,7 +278,10 @@ class MobilityCvResource extends Resource
                         Forms\Components\TextInput::make('link')
                             ->label('Link')
                             ->readOnly()
-                            ->copyable(copyMessage: 'Copied', copyMessageDuration: 1500),
+                            // The form TextInput has no copy button in this Filament version, so a
+                            // click selects the whole link and Ctrl+C (or long-press > Copy) copies it.
+                            ->extraInputAttributes(['onclick' => 'this.select()'])
+                            ->helperText('Click the link to select it, then copy it.'),
                     ])
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
