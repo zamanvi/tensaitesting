@@ -181,11 +181,11 @@ export default function CvPublicClient({ token }: { token: string }) {
   const langName = lang === 'ja' ? '日本語' : lang === 'bn' ? 'বাংলা' : 'English';
   const dash = (v?: string) => v || '—';
   const tick = (key: string) => byChecked[key]
-    ? <span title={T(C.checkedBy)} className="ml-1.5 normal-case tracking-normal px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ {T(C.checkedShort)}</span>
+    ? <span title={T(C.checkedBy)} className="ml-1.5 shrink-0 whitespace-nowrap normal-case tracking-normal px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] print:text-[10px] font-bold">✓ {T(C.checkedShort)}</span>
     : null;
   const pillFor = (checked: boolean) => checked
-    ? <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ {T(C.checkedBy)}</span>
-    : <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">• {T(C.selfReported)}</span>;
+    ? <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] print:text-[10px] font-bold">✓ {T(C.checkedBy)}</span>
+    : <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] print:text-[10px] font-bold">• {T(C.selfReported)}</span>;
 
   // Live verification QR: encodes this CV's public link, so a scan opens the current status.
   useEffect(() => {
@@ -304,7 +304,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                     )}
 
                     {!std.photo && (
-                      <div className="text-center text-[10px] text-slate-500 font-semibold pb-2 border-b border-slate-200/90">
+                      <div className="text-center text-[11px] print:text-[10px] text-slate-500 font-semibold pb-2 border-b border-slate-200/90">
                         {destName} {T(C.omitted)}
                       </div>
                     )}
@@ -318,7 +318,7 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     {list(byKey.skills).length > 0 && (
                       <section className="pt-3 border-t border-slate-200/90 space-y-2">
-                        <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]">{T(C.coreSkills)}{tick('skills')}</h2>
+                        <h2 className="flex items-start justify-between gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]"><span className="min-w-0">{T(C.coreSkills)}</span>{tick('skills')}</h2>
                         <ul className="space-y-1 text-xs text-slate-700 font-medium">
                           {list(byKey.skills).map(s => (
                             <li key={s} className="flex items-start gap-2"><span className="text-[#0f4c81] font-bold">•</span><span>{s}</span></li>
@@ -329,7 +329,7 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     {byKey.languages && (
                       <section className="pt-3 border-t border-slate-200/90 space-y-2">
-                        <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]">{T(C.languages)}{tick('languages')}</h2>
+                        <h2 className="flex items-start justify-between gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]"><span className="min-w-0">{T(C.languages)}</span>{tick('languages')}</h2>
                         <ul className="space-y-1 text-xs text-slate-700">
                           {list(byKey.languages).map(s => (
                             <li key={s} className="bg-white/80 px-2.5 py-1.5 rounded-lg border border-slate-200/80">{s}</li>
@@ -340,7 +340,7 @@ export default function CvPublicClient({ token }: { token: string }) {
 
                     {byKey.training && (
                       <section className="pt-3 border-t border-slate-200/90 space-y-2">
-                        <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]">{T(C.training)}{tick('training')}</h2>
+                        <h2 className="flex items-start justify-between gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#092c4c]"><span className="min-w-0">{T(C.training)}</span>{tick('training')}</h2>
                         <ul className="space-y-1.5 text-xs text-slate-700">
                           {lines(byKey.training).map((s, i) => (
                             <li key={i} className="bg-white/80 px-2.5 py-2 rounded-lg border border-slate-200/80">{s}</li>
@@ -350,10 +350,8 @@ export default function CvPublicClient({ token }: { token: string }) {
                     )}
 
                     <div className="space-y-1.5 text-xs text-slate-600 pt-3 border-t border-slate-200/90">
-                      {byKey.available_from && <p><span className="text-slate-500">{T(C.availability)}:</span> {byKey.available_from}</p>}
                       {chosenNames && <p><span className="text-slate-500">{T(C.countryInterest)}:</span> {chosenNames}</p>}
                       {byKey.licence_type && <p><span className="text-slate-500">{T(C.licence)}:</span> {byKey.licence_type}{tick('licence_type')}</p>}
-                      {byKey.district && <p><span className="text-slate-500">{T(C.district)}:</span> {byKey.district}</p>}
                     </div>
                   </div>
                 </aside>
@@ -367,7 +365,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                       )}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 uppercase">{dash(cv.name ?? undefined)}</h1>
-                        <span className="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">{std.short}</span>
+                        <span className="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[11px] print:text-[10px] font-bold">{std.short}</span>
                       </div>
                       {cv.headline && <div className="text-sm sm:text-base font-bold text-[#0f4c81]">{cv.headline}</div>}
                       {highlights.length > 0 && (
@@ -431,7 +429,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                   <footer className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1 flex-1 min-w-[14rem] max-w-md">
                       <div className="text-[11px] font-extrabold text-slate-800">TENSAI — Structured Mobility Profile</div>
-                      <p className="text-[10px] text-slate-500 leading-relaxed">{T(C.foot)}</p>
+                      <p className="text-[11px] print:text-[10px] text-slate-500 leading-relaxed">{T(C.foot)}</p>
                     </div>
                     <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2.5 min-w-0 max-w-full sm:max-w-[20rem]">
                       <div className="w-14 h-14 bg-white p-1 rounded-lg border border-slate-200 flex items-center justify-center shrink-0">
@@ -442,7 +440,7 @@ export default function CvPublicClient({ token }: { token: string }) {
                         )}
                       </div>
                       <div className="space-y-0.5 min-w-0">
-                        <div className="text-[10px] font-extrabold text-slate-800 leading-tight">{T(C.qrLabel)}</div>
+                        <div className="text-[11px] print:text-[10px] font-extrabold text-slate-800 leading-tight">{T(C.qrLabel)}</div>
                         <div className="text-[9px] font-mono text-[#0f4c81] break-all">{cvUrl.replace(/^https?:\/\//, '')}</div>
                       </div>
                     </div>
