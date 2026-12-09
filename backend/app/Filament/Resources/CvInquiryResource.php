@@ -40,7 +40,7 @@ class CvInquiryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($q) => $q->with(['cvAccess.candidate', 'cvAccess.application']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['cvAccess.candidate', 'cvAccess.application']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('code')
