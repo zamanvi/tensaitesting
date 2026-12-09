@@ -39,6 +39,8 @@ export default function StudentCVPage() {
   const [consent, setConsent] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [visErr, setVisErr] = useState('');
+  const [confirmPublic, setConfirmPublic] = useState(false);
+  const [saveNote, setSaveNote] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
 
   const valueOf = (q: CvQuestion) => (q.key in drafts ? drafts[q.key] : (q.value ?? ''));
 
@@ -109,18 +111,35 @@ export default function StudentCVPage() {
     save.mutate({ field_key: key, value: next });
   };
 
-  // "Save CV": saves every box that was changed and not yet saved (boxes also save when left).
-  const [savedAt, setSavedAt] = useState(false);
+  // "Save CV": saves every box that was changed and not yet saved (boxes also save when left),
+  // then says plainly what happened: saved, or which required boxes are still empty.
   const saveAll = async () => {
-    setSavedAt(false);
+    setSaveNote(null);
     for (const q of questions) {
       if (!(q.key in drafts)) continue;
       const v = drafts[q.key].trim();
       if (v === (q.value ?? '').trim()) continue;
       try { await save.mutateAsync({ field_key: q.key, value: v }); } catch { return; }
     }
-    setSavedAt(true);
-    setTimeout(() => setSavedAt(false), 3000);
+    const latest = qc.getQueryData<CvState>(['student-cv']);
+    const missingKeys = latest?.missing ?? [];
+    if (missingKeys.length > 0) {
+      const names = missingKeys.map(k => {
+        const q = questions.find(x => x.key === k);
+        return q ? pickLang(q.label, l) : k;
+      });
+      setSaveNote({
+        kind: 'warn',
+        text: t(`Saved. ${missingKeys.length} required box(es) still empty: ${names.join(', ')}.`,
+                `保存しました。必須項目があと ${missingKeys.length} 件空です：${names.join('、')}。`,
+                `সেভ হয়েছে। এখনো ${missingKeys.length}টি বাধ্যতামূলক ঘর ফাঁকা: ${names.join(', ')}।`),
+      });
+      const el = document.getElementById(`cv-${missingKeys[0]}`);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); (el as HTMLElement).focus({ preventScroll: true }); }
+    } else {
+      setSaveNote({ kind: 'ok', text: t('Saved. Your CV is up to date.', '保存しました。', 'সেভ হয়েছে। আপনার CV হালনাগাদ আছে।') });
+      setTimeout(() => setSaveNote(null), 4000);
+    }
   };
 
   // Readiness tips: plain rules on what the person has typed so far. Nothing is sent anywhere
@@ -159,6 +178,17 @@ export default function StudentCVPage() {
     <StudentLayout title={t('My CV', '私の履歴書', 'আমার সিভি')}>
       <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
       <div className="min-w-0 space-y-6">
+        {/* Phones show the side column at the very end, so progress is repeated here, small. */}
+        {cv?.enabled && (
+          <div className="lg:hidden rounded-xl border border-slate-200 bg-white p-3 space-y-1.5">
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="font-semibold text-slate-900">{t('CV progress', '作成状況', 'CV কতটা পূর্ণ')}</span>
+              <span className="font-bold text-slate-900">{progress}%</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-emerald-600" style={{ width: `${progress}%` }} /></div>
+            {requiredMissing > 0 && <p className="text-[11px] text-amber-800">{t(`${requiredMissing} required field(s) left.`, `必須項目があと ${requiredMissing} 件です。`, `আরও ${requiredMissing}টি বাধ্যতামূলক ঘর বাকি।`)}</p>}
+          </div>
+        )}
         {cv?.enabled && <PhotoUpload />}
         {cv?.enabled && <ProofLinks proofs={cv.proofs ?? []} />}
 
@@ -225,8 +255,12 @@ export default function StudentCVPage() {
                 const common = {
                   id,
                   value: valueOf(q),
-                  onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-                    setDrafts(d => ({ ...d, [q.key]: e.target.value })),
+                  onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+                    const v = e.target.value;
+                    setDrafts(d => ({ ...d, [q.key]: v }));
+                    // A choice from a list is final, so it saves at once instead of waiting for the box to be left.
+                    if (q.type === 'select' && v.trim() !== (q.value ?? '').trim()) save.mutate({ field_key: q.key, value: v.trim() });
+                  },
                   onBlur: () => {
                     const v = valueOf(q).trim();
                     if (v === (q.value ?? '').trim()) return;
@@ -261,7 +295,7 @@ export default function StudentCVPage() {
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {quickPills[q.key].map(pill => (
                           <button key={pill} type="button" onClick={() => addPill(q.key, pill)}
-                            className="px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-700">
+                            className="min-h-[36px] px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-700">
                             + {pill}
                           </button>
                         ))}
@@ -298,23 +332,44 @@ export default function StudentCVPage() {
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={cv.visibility.public}
+                checked={cv.visibility.public || confirmPublic}
                 disabled={setVisibility.isPending}
-                onChange={e => setVisibility.mutate(e.target.checked)}
+                onChange={e => { if (e.target.checked) setConfirmPublic(true); else { setConfirmPublic(false); setVisibility.mutate(false); } }}
                 className="mt-1 min-h-[20px] min-w-[20px]"
               />
               <span>{t('Public: show my CV on the Skilled Worker Mobility page (name shortened, no phone or e-mail). Untick to make it Private.',
                        'Public：Skilled Worker Mobilityページに履歴書を表示（名前は短縮、電話・メールは非表示）。外すとPrivateになります。',
                        'Public: Skilled Worker Mobility পেজে আমার সিভি দেখান (নাম সংক্ষিপ্ত, ফোন বা ইমেইল নয়)। বন্ধ করলে Private হবে।')}</span>
             </label>
+            {confirmPublic && !cv.visibility.public && (
+              <div role="alertdialog" aria-label={t('Confirm making your CV public', '公開の確認', 'পাবলিক করার নিশ্চিতকরণ')}
+                className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
+                <p className="text-sm text-amber-900">
+                  {t('Your CV will appear on the public Skilled Worker Mobility page, so employers can see it. Check that your answers are correct first.',
+                     '履歴書がSkilled Worker Mobilityの公開ページに表示され、雇用主が見られるようになります。先に回答が正しいか確認してください。',
+                     'আপনার CV পাবলিক Skilled Worker Mobility পেজে আসবে এবং নিয়োগকর্তারা দেখতে পাবেন। আগে উত্তরগুলো ঠিক আছে কি না দেখে নিন।')}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={setVisibility.isPending}
+                    onClick={() => { setVisibility.mutate(true); setConfirmPublic(false); }}
+                    className="min-h-[44px] px-4 rounded-md bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50">
+                    {t('Make my CV public', '公開する', 'আমার CV পাবলিক করুন')}
+                  </button>
+                  <button type="button" onClick={() => setConfirmPublic(false)}
+                    className="min-h-[44px] px-4 rounded-md border border-slate-300 bg-white text-slate-800 text-sm font-semibold">
+                    {t('Keep private', '非公開のまま', 'প্রাইভেট থাকুক')}
+                  </button>
+                </div>
+              </div>
+            )}
             {visErr && <p className="text-sm text-rose-700">{visErr}</p>}
           </section>
         )}
 
         {cv?.enabled && !onHold && (
           <div className="sticky bottom-3 z-10 rounded-xl border border-slate-200 bg-white/95 backdrop-blur p-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
-            <p className="text-xs text-slate-600">{savedAt
-              ? t('Saved. Your CV is up to date.', '保存しました。', 'সেভ হয়েছে। আপনার CV হালনাগাদ আছে।')
+            <p aria-live="polite" className={`text-xs ${saveNote?.kind === 'warn' ? 'text-amber-800 font-semibold' : 'text-slate-600'}`}>{saveNote
+              ? saveNote.text
               : t('Your answers also save when you leave a box.', '入力欄を離れると自動保存されます。', 'ঘর ছাড়লেও উত্তর নিজে থেকে সেভ হয়।')}</p>
             <button type="button" onClick={saveAll} disabled={save.isPending}
               className="min-h-[44px] px-6 rounded-md bg-slate-900 text-white text-sm font-semibold disabled:opacity-50">
