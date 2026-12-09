@@ -57,10 +57,13 @@ class MobilityCvResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->where(fn (Builder $q) => $q->whereNotNull('sent_at')->orWhereNotNull('cv_submitted_at'))
-            ->with(['candidate', 'application'])
-            ->withCount('inquiries');
+            ->with(['candidate', 'application']);
+
+        // The inquiry count needs the cv_inquiries table. If that migration has not run yet,
+        // the list still opens (the Inquiries column is just empty) instead of showing a 500.
+        return \Illuminate\Support\Facades\Schema::hasTable('cv_inquiries') ? $query->withCount('inquiries') : $query;
     }
 
     private static function answer(CvAccess $record, string $key, ?string $fallback = null): ?string

@@ -23,6 +23,11 @@ class CvInquiryResource extends Resource
 
     public static function canAccess(): bool
     {
+        // Hidden (not a 500) until the cv_inquiries migration has run on this server.
+        if (! \Illuminate\Support\Facades\Schema::hasTable('cv_inquiries')) {
+            return false;
+        }
+
         return (bool) auth()->user()?->hasRole(['super_admin', 'admin'])
             || \App\Filament\Support\ManagerAccess::granted(static::class);
     }
