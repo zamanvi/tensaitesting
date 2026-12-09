@@ -98,6 +98,9 @@ export default function StudentCVPage() {
     return { Icon: User, hint: '' };
   };
 
+  // Browser autofill hints for the few boxes that match a standard field.
+  const AUTOFILL: Record<string, string> = { date_of_birth: 'bday', full_name: 'name', phone: 'tel', email: 'email' };
+
   // One-click suggestions under a few free-text boxes. Clicking adds the item to what is typed.
   const quickPills: Record<string, string[]> = {
     languages: ['Bangla', 'English', 'Japanese JLPT N5', 'Japanese JLPT N4', 'Japanese JLPT N3', 'JFT-Basic A2'],
@@ -186,12 +189,11 @@ export default function StudentCVPage() {
               <span className="font-bold text-slate-900">{progress}%</span>
             </div>
             <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-emerald-600" style={{ width: `${progress}%` }} /></div>
+            <button type="button" onClick={() => document.getElementById('cv-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="min-h-[40px] text-xs font-bold text-[#0f4c81] underline">{t('See how my CV looks', 'プレビューを見る', 'আমার CV কেমন দেখাচ্ছে দেখুন')}</button>
             {requiredMissing > 0 && <p className="text-[11px] text-amber-800">{t(`${requiredMissing} required field(s) left.`, `必須項目があと ${requiredMissing} 件です。`, `আরও ${requiredMissing}টি বাধ্যতামূলক ঘর বাকি।`)}</p>}
           </div>
         )}
-        {cv?.enabled && <PhotoUpload />}
-        {cv?.enabled && <ProofLinks proofs={cv.proofs ?? []} />}
-
         {onHold && (
           <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             {holdText || t('Your profile is on hold. Please contact the Tensai admin team.', 'プロフィールは保留中です。Tensaiの管理チームにご連絡ください。', 'আপনার প্রোফাইল হোল্ডে আছে। অনুগ্রহ করে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।')}
@@ -242,10 +244,16 @@ export default function StudentCVPage() {
             {(() => { const m = sectionMeta(pickLang(name, 'en')); return (
               <div className="flex items-start gap-3">
                 <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"><m.Icon size={18} /></span>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h2 className="text-base font-semibold text-slate-900">{pickLang(name, l)}</h2>
-                  {m.hint && <p className="text-xs text-slate-500">{m.hint}</p>}
+                  {m.hint && <p className="text-[13px] text-slate-600">{m.hint}</p>}
                 </div>
+                {(() => {
+                  const left = qs.filter(q => (cv?.missing ?? []).includes(q.key)).length;
+                  return left > 0
+                    ? <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">{t(`${left} left`, `あと${left}件`, `${left}টি বাকি`)}</span>
+                    : <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">✓ {t('Done', '完了', 'সম্পূর্ণ')}</span>;
+                })()}
               </div>
             ); })()}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -267,13 +275,13 @@ export default function StudentCVPage() {
                     save.mutate({ field_key: q.key, value: v });
                   },
                   disabled: onHold,
-                  className: 'mt-1 w-full min-h-[44px] rounded-md border border-slate-300 px-3 text-sm disabled:bg-slate-100',
+                  className: 'mt-1 w-full min-h-[44px] rounded-md border border-slate-300 px-3 text-base disabled:bg-slate-100',
                 };
                 const wide = q.type === 'textarea' || q.key === 'cv_destinations' ? 'sm:col-span-2' : '';
                 return (
                   <div key={q.key} className={wide}>
                     <label htmlFor={id} className="text-sm font-medium text-slate-800">{label}</label>
-                    {q.hint && <p className="text-xs text-slate-500">{pickLang(q.hint, l)}</p>}
+                    {q.hint && <p className="text-[13px] text-slate-600">{pickLang(q.hint, l)}</p>}
                     {q.key === 'cv_destinations' ? (
                       <DestinationPicker destinations={cv?.destinations ?? []} value={valueOf(q)} lang={l} disabled={onHold}
                         onChange={v => { setDrafts(d => ({ ...d, [q.key]: v })); save.mutate({ field_key: q.key, value: v }); }} />
@@ -285,7 +293,8 @@ export default function StudentCVPage() {
                     ) : q.type === 'textarea' ? (
                       <textarea {...common} rows={3} placeholder={q.placeholder ?? ''} />
                     ) : (
-                      <input {...common} type={q.type === 'tel' ? 'tel' : q.type} placeholder={q.placeholder ?? ''} />
+                      <input {...common} type={q.type === 'tel' ? 'tel' : q.type} placeholder={q.placeholder ?? ''}
+                        autoComplete={AUTOFILL[q.key] ?? 'off'} inputMode={q.type === 'tel' ? 'tel' : undefined} />
                     )}
                     {cv?.assistant?.improve_available && ['work_summary', 'skills', 'training'].includes(q.key) && (
                       <ImproveBox fieldKey={q.key} text={valueOf(q)} disabled={onHold}
@@ -295,7 +304,7 @@ export default function StudentCVPage() {
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {quickPills[q.key].map(pill => (
                           <button key={pill} type="button" onClick={() => addPill(q.key, pill)}
-                            className="min-h-[36px] px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-700">
+                            className="min-h-[40px] px-3.5 py-2 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-sm text-slate-700">
                             + {pill}
                           </button>
                         ))}
@@ -308,8 +317,16 @@ export default function StudentCVPage() {
           </section>
         ))}
 
+        {cv?.enabled && (
+          <div className="space-y-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('Make your CV stronger (optional)', 'もっと強い履歴書に（任意）', 'আপনার CV আরও শক্ত করুন (ঐচ্ছিক)')}</p>
+            <PhotoUpload />
+            <ProofLinks proofs={cv.proofs ?? []} />
+          </div>
+        )}
+
         {cv?.preview && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <section id="cv-preview" className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
             <h2 className="text-base font-semibold text-slate-900">{t('How your CV looks', 'プレビュー', 'সিভির প্রিভিউ')}</h2>
             <p className="text-lg font-semibold">{cv.preview.name ?? '—'}</p>
             {cv.preview.headline && <p className="text-sm text-slate-700">{cv.preview.headline}</p>}

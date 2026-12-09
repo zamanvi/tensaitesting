@@ -39,7 +39,7 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
     onSuccess: (data) => qc.setQueryData(['student-cv'], data),
   });
 
-  const input = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-slate-400';
+  const input = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-base min-h-[44px] focus:outline-none focus:border-slate-400';
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -62,8 +62,8 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
               <input className={input} value={eUrl} onChange={e => setEUrl(e.target.value)} type="url" />
               <p className="text-[11px] text-slate-500">{t('If you change a link, staff must check it again.', 'リンクを変更すると、スタッフの再確認が必要です。', 'লিংক বদলালে স্টাফকে আবার যাচাই করতে হবে।')}</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => edit.mutate(p.id)} disabled={edit.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">{t('Save', '保存', 'সেভ')}</button>
-                <button type="button" onClick={() => setEditId(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">{t('Cancel', 'キャンセル', 'বাতিল')}</button>
+                <button type="button" onClick={() => edit.mutate(p.id)} disabled={edit.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 min-h-[40px] text-xs font-bold text-white disabled:opacity-50">{t('Save', '保存', 'সেভ')}</button>
+                <button type="button" onClick={() => setEditId(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 min-h-[40px] text-xs font-bold text-slate-700">{t('Cancel', 'キャンセル', 'বাতিল')}</button>
               </div>
             </li>
           ) : (
@@ -77,11 +77,11 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
                   {p.checked_at ? t('Checked', '確認済み', 'যাচাইকৃত') : t('Not checked yet', '未確認', 'এখনো যাচাই হয়নি')}
                 </span>
                 <button type="button" onClick={() => { setEditId(p.id); setETitle(p.title); setEUrl(p.url); }}
-                  className="text-xs text-sky-700 hover:underline">
+                  className="min-h-[40px] px-2 text-sm text-sky-700 hover:underline">
                   {t('Edit', '編集', 'সম্পাদনা')}
                 </button>
                 <button type="button" onClick={() => remove.mutate(p.id)} disabled={remove.isPending}
-                  className="text-xs text-rose-700 hover:underline disabled:opacity-50">
+                  className="min-h-[40px] px-2 text-sm text-rose-700 hover:underline disabled:opacity-50">
                   {t('Remove', '削除', 'মুছুন')}
                 </button>
               </div>
@@ -91,12 +91,14 @@ export default function ProofLinks({ proofs }: { proofs: NonNullable<CvState['pr
       )}
 
       <form onSubmit={e => { e.preventDefault(); add.mutate(); }} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
-        <input className={input} value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required
+        <label className="sr-only" htmlFor="proof-title">{t('Title', 'タイトル', 'শিরোনাম')}</label>
+        <input id="proof-title" className={input} value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required
           placeholder={t('Title, e.g. JLPT N4 certificate', 'Title, e.g. JLPT N4 certificate', 'শিরোনাম, যেমন JLPT N4 সার্টিফিকেট')} />
-        <input className={input} value={url} onChange={e => setUrl(e.target.value)} type="url" required
+        <label className="sr-only" htmlFor="proof-url">{t('Link', 'リンク', 'লিংক')}</label>
+        <input id="proof-url" className={input} value={url} onChange={e => setUrl(e.target.value)} type="url" required
           placeholder="https://drive.google.com/..." />
         <button type="submit" disabled={add.isPending}
-          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+          className="rounded-xl bg-slate-900 px-4 py-2 min-h-[44px] text-sm font-bold text-white disabled:opacity-50">
           {t('Add link', 'Add link', 'লিংক যোগ করুন')}
         </button>
       </form>
