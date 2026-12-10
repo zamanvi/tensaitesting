@@ -86,7 +86,9 @@ export default function StudentCVPage() {
   const sent = stage === 'sent';
   const inReview = stage === 'review';
   const onHold = !!cv?.paused;
-  const holdText = cv?.hold_notice ? (l === 'bn' ? cv.hold_notice.bn : cv.hold_notice.en) : '';
+  const holdText = cv?.hold_notice
+    ? (l === 'bn' ? cv.hold_notice.bn : l === 'ja' ? (cv.hold_notice.ja || cv.hold_notice.en) : cv.hold_notice.en)
+    : '';
 
   // Small icon and one-line purpose for each section, matched by words in its name.
   const sectionMeta = (name: string) => {

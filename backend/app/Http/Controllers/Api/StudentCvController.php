@@ -227,6 +227,7 @@ class StudentCvController extends Controller
             'hold_notice' => $access !== null && ! $enabled ? [
                 'en' => \App\Models\Setting::get('cv_hold_notice_en', ''),
                 'bn' => \App\Models\Setting::get('cv_hold_notice_bn', ''),
+                'ja' => \App\Models\Setting::get('cv_hold_notice_ja', ''),
             ] : null,
             // Guidance staff keep in CV Settings, shown to the candidate while filling in.
             'guidance'    => [
