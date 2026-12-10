@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\CvDestinationResource;
 use App\Models\Setting;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 
@@ -45,6 +47,20 @@ class CvSettingsPage extends Page
     {
         return (bool) auth()->user()?->hasRole(['super_admin', 'admin'])
             || \App\Filament\Support\ManagerAccess::granted(static::class);
+    }
+
+    // A shortcut to the country list. Shown only to people who may open it, so a manager
+    // without that grant never sees a link that would lead to "forbidden".
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('countries')
+                ->label('CV countries')
+                ->icon('heroicon-o-flag')
+                ->color('gray')
+                ->url(fn () => CvDestinationResource::getUrl('index'))
+                ->visible(fn () => CvDestinationResource::canAccess()),
+        ];
     }
 
     public function mount(): void

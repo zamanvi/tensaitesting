@@ -24,6 +24,15 @@ class CvDestinationResource extends Resource
     protected static ?string $navigationGroup  = 'Skilled Professional Mobility';
     protected static ?int    $navigationSort   = 4;
 
+    // The country list is reached from the "CV countries" button on CV Settings, so staff see one
+    // menu line instead of two. Someone who may open this list but NOT CV Settings still gets the
+    // menu line, otherwise they would have no way to it. shouldRegisterNavigation() stays true on
+    // purpose: the Managers form and the manager panel build their grantable sections from it.
+    public static function getNavigationItems(): array
+    {
+        return \App\Filament\Pages\CvSettingsPage::canAccess() ? [] : parent::getNavigationItems();
+    }
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->hasRole(['super_admin', 'admin'])

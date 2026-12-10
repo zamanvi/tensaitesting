@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CvDestinationResource\Pages;
 
+use App\Filament\Pages\CvSettingsPage;
 use App\Filament\Resources\CvDestinationResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
@@ -12,7 +13,15 @@ class ListCvDestinations extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [Actions\CreateAction::make()->label('Add country')];
+        return [
+            Actions\Action::make('settings')
+                ->label('CV settings')
+                ->icon('heroicon-o-adjustments-horizontal')
+                ->color('gray')
+                ->url(fn () => CvSettingsPage::getUrl())
+                ->visible(fn () => CvSettingsPage::canAccess()),
+            Actions\CreateAction::make()->label('Add country'),
+        ];
     }
 
     public function getSubheading(): ?string
