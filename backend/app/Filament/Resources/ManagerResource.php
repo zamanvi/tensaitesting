@@ -157,8 +157,8 @@ class ManagerResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')->searchable()->sortable(),
-                Tables\Columns\TextColumn::make('designation')->placeholder('—')->searchable(),
+                Tables\Columns\TextColumn::make('name')->searchable()->sortable()->weight('semibold'),
+                Tables\Columns\TextColumn::make('designation')->placeholder('—')->searchable()->badge()->color('gray'),
                 Tables\Columns\TextColumn::make('email')
                     ->label('Username')
                     ->searchable()
@@ -190,18 +190,30 @@ class ManagerResource extends Resource
                     // array and got a string. placeholder() covers the
                     // empty-array case instead.
                     ->placeholder('—')
-                    ->wrap(),
+                    // A manager can have 20+ sections; show the first few as chips and
+                    // let the person expand the rest instead of a column 900px tall.
+                    ->badge()
+                    ->color('gray')
+                    ->limitList(4)
+                    ->expandableLimitedList(),
                 Tables\Columns\TextColumn::make('manager_plain_password')
                     ->label('Password')
-                    ->formatStateUsing(fn ($state) => $state ?? '—')
+                    // Hidden on screen (shoulder-surfing, screenshots); the copy button
+                    // still copies the real password.
+                    ->formatStateUsing(fn ($state) => filled($state) ? '••••••••' : '—')
                     ->copyable()
-                    ->copyMessage('Password copied'),
+                    ->copyableState(fn ($state) => (string) $state)
+                    ->copyMessage('Password copied')
+                    ->fontFamily('mono'),
                 Tables\Columns\TextColumn::make('manager_login_link')
                     ->label('Login Link')
                     ->getStateUsing(fn () => url('/manager'))
+                    ->formatStateUsing(fn () => 'Copy login link')
+                    ->icon('heroicon-o-link')
                     ->copyable()
+                    ->copyableState(fn () => url('/manager'))
                     ->copyMessage('Link copied'),
-                Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable(),
+                Tables\Columns\TextColumn::make('created_at')->label('Created')->dateTime('d M Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
